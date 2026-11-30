@@ -196,10 +196,12 @@ public enum Transcriber {
             var parts: [String] = []
             for part in String(text[run.range].characters).split(whereSeparator: \.isWhitespace).map(String.init) {
                 if part.allSatisfy(\.isPunctuation) {
+                    // Italian "un po'" came back as "po'" and then "'" on its own: punctuation the
+                    // word already ends with isn't added twice.
                     if !parts.isEmpty {
-                        parts[parts.count - 1] += part
+                        if !parts[parts.count - 1].hasSuffix(part) { parts[parts.count - 1] += part }
                     } else if !words.isEmpty {
-                        words[words.count - 1].word.text += part
+                        if !words[words.count - 1].word.text.hasSuffix(part) { words[words.count - 1].word.text += part }
                     }
                 } else {
                     parts.append(part)

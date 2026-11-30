@@ -15,6 +15,10 @@ extension EditorModel {
     /// was split; at the very start or end only the text is saved.
     @discardableResult
     func splitCaption(_ page: CaptionPage, text: String, at offset: Int) -> Bool {
+        // ↩ at the start or end has nothing to split: editing just ends ("Edit Caption", or no
+        // undo step at all when nothing changed).
+        let offset = min(max(offset, 0), text.count)
+        guard !text.prefix(offset).allSatisfy(\.isWhitespace), !text.dropFirst(offset).allSatisfy(\.isWhitespace) else { return false }
         var newFirst: Word.ID?
         apply("Split Caption") { newFirst = $0.splitCaption(page.words.map(\.wordID), in: page.assetID, text: text, at: offset) }
         guard let newFirst else { return false }

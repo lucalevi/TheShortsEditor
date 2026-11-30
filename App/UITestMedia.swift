@@ -9,7 +9,9 @@ import EditorCore
 /// the copy under test makes the video itself, in its test run's folder, and imports it as if it
 /// had been opened from Finder:
 /// - `SHORTS_TEST_IMPORT=<seconds>`: a portrait video that many seconds long is added at launch;
-/// - `SHORTS_TEST_REMOVE_MEDIA=1`: those videos are deleted at launch (a Short with missing media).
+/// - `SHORTS_TEST_REMOVE_MEDIA=1`: those videos are deleted at launch (a Short with missing media);
+/// - `SHORTS_TEST_CAPTIONS=<words>`: the added video gets these words as typed captions, one every
+///   0.3 s from its start (the test video is silent, so there is nothing to listen to).
 ///
 /// Both are ignored unless the app runs under a UI test (`SHORTS_TEST_RUN`).
 enum UITestMedia {
@@ -28,6 +30,13 @@ enum UITestMedia {
         AppEnvironment.appFolder.appending(path: "Test media", directoryHint: .isDirectory)
     }
 
+    /// The words to caption the added video with, or nil.
+    static var captionWords: [String]? {
+        guard isUITestRun, let value = ProcessInfo.processInfo.environment["SHORTS_TEST_CAPTIONS"] else { return nil }
+        let words = value.split(separator: " ").map(String.init)
+        return words.isEmpty ? nil : words
+    }
+
     private static var isUITestRun: Bool { ProcessInfo.processInfo.environment["SHORTS_TEST_RUN"] != nil }
 
     /// Called once the window exists: removes the test videos if asked, then adds one if asked.
@@ -39,6 +48,22 @@ enum UITestMedia {
         Task {
             guard let video = await Log.media.attempt("Making the UI test's video", { try await makeVideo(seconds: seconds, in: folder) }) else { return }
             model.importFiles([video], addToTimeline: true)
+            if let words = captionWords { await caption(model, with: words) }
+        }
+    }
+
+    /// Waits for the added video to reach the timeline, then gives it typed captions.
+    private static func caption(_ model: EditorModel, with words: [String]) async {
+        for _ in 0..<200 where model.project.timeline.clips.isEmpty {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        guard let assetID = model.project.timeline.clips.first?.assetID else { return }
+        let step = CMTime(value: 3, timescale: 10)
+        model.apply("Make Captions") { project in
+            project.transcripts[assetID] = Transcript(
+                language: .english,
+                words: words.enumerated().map { Word(text: $1, start: CMTimeMultiply(step, multiplier: Int32($0)), duration: step) },
+                isTyped: true)
         }
     }
 

@@ -48,6 +48,16 @@ struct TranscriberTests {
         #expect(words[2].start == CMTime(value: 3, timescale: 2))
     }
 
+    @Test func anApostropheHeardTwiceIsWrittenOnce() {
+        var word = AttributedString("un po'")
+        word.audioTimeRange = CMTimeRange(start: .zero, duration: CMTime(value: 1, timescale: 2))
+        var apostrophe = AttributedString("'")
+        apostrophe.audioTimeRange = CMTimeRange(start: CMTime(value: 1, timescale: 2), duration: .zero)
+        var next = AttributedString(" di")
+        next.audioTimeRange = CMTimeRange(start: CMTime(value: 1, timescale: 1), duration: CMTime(value: 1, timescale: 2))
+        #expect(Transcriber.words(in: word + apostrophe + next).map(\.text) == ["un", "po'", "di"])
+    }
+
     @Test(.timeLimit(.minutes(2)))
     func transcribesSpeechWithWordTimes() async throws {
         guard await englishInstalled else { return } // Needs the English model on this Mac.

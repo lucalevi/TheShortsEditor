@@ -24,6 +24,9 @@ struct CaptionTextField: NSViewRepresentable {
     var onTextChange: (String?) -> Void = { _ in }
     /// What is being typed, when editing (measured instead of `text`).
     var editingText: String?
+    /// Editing ended, however it ended (saved, split, joined or Escape).
+    var onEnd: () -> Void = {}
+    var font: NSFont = .systemFont(ofSize: NSFont.systemFontSize)
 
     /// ⌘↩ while a caption is being edited adds a new line. Called from the app's key monitor,
     /// because the list around the field never passes it key equivalents.
@@ -65,7 +68,7 @@ struct CaptionTextField: NSViewRepresentable {
         field.cell?.wraps = true
         field.cell?.isScrollable = false
         field.maximumNumberOfLines = 0
-        field.font = .systemFont(ofSize: NSFont.systemFontSize)
+        field.font = font
         field.placeholderString = "Caption"
         field.delegate = context.coordinator
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -127,6 +130,7 @@ struct CaptionTextField: NSViewRepresentable {
 
         func controlTextDidEndEditing(_ notification: Notification) {
             parent.onTextChange(nil)
+            defer { parent.onEnd() }
             guard let field = notification.object as? NSTextField else { return }
             if handled {
                 handled = false

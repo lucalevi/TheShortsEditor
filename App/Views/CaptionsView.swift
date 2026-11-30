@@ -201,8 +201,10 @@ private struct CaptionList: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // The caption on screen stays in sight, also after a jump (it was cut off at the
+            // bottom of a short list).
             .onChange(of: model.currentCaption?.id) { _, id in
-                if model.playback.isPlaying, let id { proxy.scrollTo(id, anchor: .center) }
+                if let id { proxy.scrollTo(id, anchor: .center) }
             }
             .onChange(of: model.captioning.focusedID) { _, id in
                 if let id { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(id, anchor: .center) } }

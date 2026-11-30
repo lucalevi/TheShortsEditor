@@ -7,6 +7,29 @@ the decisions that shape the code are in `docs/adr/`.
 Moved here from `STATUS.md` on 2026-11-18 (F31); the text is as it was written at the time, so
 "next" in an entry means next *then*.
 
+## 2026-11-30: Usability pass 2: captions (first part)
+
+Task, with the user's own footage (three iPhone clips, Italian, HDR HLG, 15/17/26 s, one filmed
+with the phone the other way round; kept in `videos/`, ignored by git): put them in a Short, add
+captions, fix a misheard word, export. Found: Make Captions took ~10 s for 58 s and found Italian
+by itself; the words were mostly right ("si vendono" for "si vedono", "altri licone" for "altre
+icone", "scaffaratura"); the export (HDR to standard, captions, upright clips) looked right.
+- **Double-click a caption on the picture to fix its words there**, in a box under it, as with
+  titles (`CaptionHandle`, `ViewerCaptionEditor`, the same `CaptionTextField` as the list:
+  ↩ splits at the cursor, ⌫ at the start joins, Escape puts the words back). A single click finds
+  it in the Captions list. Before, the words could only be fixed in the list.
+- **The Captions list keeps the caption on screen in sight** after any jump, not only while
+  playing (on a 13" window the list shows ~4 rows and the current one was cut off).
+- **Bug: "un po'" came out as "po''"**: the recognizer sent the apostrophe again on its own and
+  stand-alone punctuation was added to the word before. Punctuation the word already ends with is
+  no longer added (`Transcriber.heardWords`, `TranscriberTests`).
+- **Bug: ↩ at the end of a caption was saved as "Split Caption"** (and with nothing changed added
+  an empty undo step): there is nothing to split at either end, so editing just ends ("Edit
+  Caption"). `CaptionEditingTests` (AppTests); UI test `testFixACaptionWordOnThePicture`
+  (`SHORTS_TEST_CAPTIONS` gives the UI test's silent video typed captions).
+- Found, not changed: the export of this footage measures **−18.7 LUFS**, not −14: the phone
+  recorded at ~−33 LUFS with short peaks, and the gain stops where the true peak reaches −1 dB.
+
 ## 2026-11-20: Usability pass 2: the 13" window
 
 Task: edit a Short on a 13" MacBook Air (this Mac's own screen is 1280×800: window 1280×770), and

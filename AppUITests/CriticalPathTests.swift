@@ -169,6 +169,24 @@ final class CriticalPathTests: XCTestCase {
         XCTAssertTrue(waitFor { length(clips.element(boundBy: 1)) == lastLength }, "Move Clip Later didn't move it one place")
     }
 
+    /// The "captions" task (usability pass 2): fix a misheard word right on the picture, as with
+    /// titles (before, only the Captions list could). Return at the end saves; it isn't a split.
+    func testFixACaptionWordOnThePicture() throws {
+        try begin()
+        launch(fresh: true, videoSeconds: 4, captionWords: "si vendono le")
+        XCTAssertTrue(timelineClips.firstMatch.waitForExistence(timeout: 30))
+        let caption = app.descendants(matching: .any)["Captions on screen"]
+        XCTAssertTrue(caption.waitForExistence(timeout: 20), "No caption on the picture")
+        front()
+        caption.doubleClick()
+        let field = app.descendants(matching: .any)["Caption words"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Double-clicking the caption didn't open its words")
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("si vedono le\r")
+        XCTAssertTrue(app.menuItems["Undo Edit Caption"].waitForExistence(timeout: 10), "The fixed word wasn't saved as Edit Caption")
+        XCTAssertTrue(waitFor { !field.exists }, "The words box stayed open after Return")
+    }
+
     func testAShortWithMissingMediaOpensAndSaysSo() throws {
         try begin()
         launch(fresh: true, videoSeconds: 2)
@@ -265,13 +283,14 @@ final class CriticalPathTests: XCTestCase {
     /// opened from Finder; `removeMedia`: the videos added so far are deleted first. The app makes
     /// and removes them itself (`UITestMedia`): the runner can't hand it a file, and
     /// `XCUIApplication.open` started a second copy of the app with the user's own library.
-    private func launch(fresh: Bool, videoSeconds: Int? = nil, removeMedia: Bool = false, windowSize: String? = nil) {
+    private func launch(fresh: Bool, videoSeconds: Int? = nil, removeMedia: Bool = false, windowSize: String? = nil, captionWords: String? = nil) {
         app = XCUIApplication()
         app.launchEnvironment["SHORTS_TEST_RUN"] = run
         app.launchEnvironment["SHORTS_TEST_FRESH"] = fresh ? "1" : "0"
         if let videoSeconds { app.launchEnvironment["SHORTS_TEST_IMPORT"] = String(videoSeconds) }
         if removeMedia { app.launchEnvironment["SHORTS_TEST_REMOVE_MEDIA"] = "1" }
         if let windowSize { app.launchEnvironment["SHORTS_TEST_WINDOW"] = windowSize }
+        if let captionWords { app.launchEnvironment["SHORTS_TEST_CAPTIONS"] = captionWords }
         app.launch()
         // Keys and menus reach only the app in front.
         app.activate()

@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-11-20. The current state only: read it first when picking the project back up, and update it at the end of each session. What was done and found, session by session, is in `CHANGELOG.md`; why the code is the way it is, in `docs/adr/`._
+_Last updated: 2026-11-30. The current state only: read it first when picking the project back up, and update it at the end of each session. What was done and found, session by session, is in `CHANGELOG.md`; why the code is the way it is, in `docs/adr/`._
 
 ## Where we are
 
@@ -18,7 +18,7 @@ Pinch to zoom still needs a real trackpad to try.
 |---|---|---|
 | ~~Voice-over~~ | done 2026-11-19 | |
 | ~~Several things at once~~ | done 2026-11-19 | (still not for several: effects settings, colour sliders beyond the three, transitions) |
-| Captions | One click with progress, then fix a word on the picture (as titles now) | Captions edited only in the list; wrong language fails without saying why; accuracy on real speech unknown (synthetic test voice) |
+| Captions | One click with progress, then fix a word on the picture (as titles now) | first part done 2026-11-30 (fix on the picture; real Italian speech: ~10 s for 58 s, language found, mostly right). Left: wrong language chosen by hand (does it say why?); the Look grid leaves the list ~4 rows on 13" |
 | Magic Short | Pick clips, preview, tweak; always clear what was changed | Does it say what it cut? Does one undo revert it all? |
 | ~~Reordering clips~~ | done 2026-11-19  | |
 | ~~13" window~~ | done 2026-11-20 | (the details panel still scrolls for Colour and Effects) |
@@ -27,7 +27,11 @@ Pinch to zoom still needs a real trackpad to try.
 
 **13" window, done 2026-11-20 (committed and pushed, dd92e43):** the timeline is as tall as its lanes (up to half the window) instead of half the window whatever is on it, so at 1280×770 the viewer's picture went from ~290 to ~400 pt; drag the divider to choose a height, double-click it to fit again; empty captions and music lanes shrink. Toolbar, columns, export sheet and All Shorts already fitted at 1280×770 and 1000×680. `SplitLayoutTests`, UI test `testTheTimelineFitsA13InchScreen` (`SHORTS_TEST_WINDOW` sets the window size).
 
-Suggested next: Captions and Magic Short once there are real recordings; without them, the caption-editing parts that the synthetic voice can test (fix a word on the picture, a clear message for the wrong language).
+**Captions, first part, done 2026-11-30 (not yet committed):** the user's own recordings are in `videos/` (3 iPhone clips, Italian, HDR; gitignored). Double-click a caption on the picture to fix its words there; the list keeps the current caption in sight; "po''" (apostrophe twice) and ↩ at a caption's end saved as "Split Caption" fixed. `make check` green; `CaptionEditingTests`, UI test `testFixACaptionWordOnThePicture`. Details in `CHANGELOG.md`.
+
+**Found, waiting on the user:** real phone speech exports at −18.7 LUFS instead of −14 (quiet recording with short peaks; the gain stops at the −1 dB peak ceiling). A gentle limiter before export would reach −14; asked the user.
+
+Suggested next: the rest of Captions (a wrong language picked by hand; room for the list on 13"), then Magic Short with `videos/`.
 
 **Waiting on the user for this pass:** two or three real phone recordings of the user talking (the only footage I can't make), and ideally one 20-minute session with someone who has never seen the app (five tasks, no help).
 
@@ -46,7 +50,7 @@ Phases 1–7 and their checklists: `CHANGELOG.md`. F26 (String Catalog and app t
 
 ## Waiting on the user
 
-- **Second usability pass:** two or three real phone recordings of the user talking; ideally a 20-minute session with a newcomer; and a quick try of pinch to zoom on a real trackpad.
+- **Second usability pass:** (recordings received 2026-11-30, in `videos/`) ideally a 20-minute session with a newcomer; and a quick try of pinch to zoom on a real trackpad.
 - **Screen Recording for Xcode's test runner** (System Settings ▸ Privacy & Security): the accessibility audit UI test (`TEST_RUNNER_SHORTS_UI_AUDIT=1 make uitest`) fails before auditing without it.
 - **F21 Report a Problem…:** skipped; only if the user asks for it.
 - **First release:** 0.1.0 (beta), published only when the user says so.
