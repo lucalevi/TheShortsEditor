@@ -7,6 +7,21 @@ the decisions that shape the code are in `docs/adr/`.
 Moved here from `STATUS.md` on 2026-11-18 (F31); the text is as it was written at the time, so
 "next" in an entry means next *then*.
 
+## 2026-11-30: A limiter, so quiet phone speech reaches YouTube's level
+
+The user's own clips exported at −18.7 LUFS instead of −14: phone speech is quiet (~−33 LUFS)
+with short peaks (−16 to −18 dBFS), and the loudness gain stopped where the peak reached −1 dB.
+- **`PeakLimiter`** (`EditorCore/Limiter.swift`): looks 5 ms ahead, eases back over 100 ms,
+  averages the gain over 5 ms; stereo-linked; ceiling −1.5 dBFS (0.5 dB under the meter's, for
+  AAC). Sound under the ceiling passes through bit for bit. `LimiterTests`: untouched below the
+  ceiling, peaks held across chunk boundaries and with tiny chunks, gain recovers, not clipped flat.
+- **The export counts on it for up to 6 dB** (`PeakLimiter.maximumReduction`,
+  `normalizingGain(limiting:)`); the exporter's sound pump holds each buffer back by one so the
+  limiter can see ahead, with the timestamps unchanged. Only with "Even out the loudness".
+- Checked with the user's Short: **−14.5 LUFS, true peak −1.1 dBTP**, nothing clipped (ffmpeg).
+  `AudioMixTests.quietSpeechWithPeaksStillReachesYouTubesLevel` (a tone at −33 LUFS with
+  −16 dBFS clicks; `Fixture.sound(clicks:clickLevel:)`). Not judged by ear.
+
 ## 2026-11-30: Usability pass 2: captions (first part)
 
 Task, with the user's own footage (three iPhone clips, Italian, HDR HLG, 15/17/26 s, one filmed
@@ -27,8 +42,8 @@ icone", "scaffaratura"); the export (HDR to standard, captions, upright clips) l
   an empty undo step): there is nothing to split at either end, so editing just ends ("Edit
   Caption"). `CaptionEditingTests` (AppTests); UI test `testFixACaptionWordOnThePicture`
   (`SHORTS_TEST_CAPTIONS` gives the UI test's silent video typed captions).
-- Found, not changed: the export of this footage measures **−18.7 LUFS**, not −14: the phone
-  recorded at ~−33 LUFS with short peaks, and the gain stops where the true peak reaches −1 dB.
+- Found: the export of this footage measured **−18.7 LUFS**, not −14 (fixed the same day: a
+  limiter, above).
 
 ## 2026-11-20: Usability pass 2: the 13" window
 

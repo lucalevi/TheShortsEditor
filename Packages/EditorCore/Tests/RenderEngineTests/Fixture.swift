@@ -165,7 +165,10 @@ enum Fixture {
     }
 
     /// A sound file (like a song): a steady tone at `amplitude` (0…1 of full scale) for `seconds`.
-    static func sound(seconds: Int, frequency: Double = 660, amplitude: Double = 0.3) async throws -> URL {
+    /// `clicks`: at these seconds, 20 ms of the tone at `clickLevel` (like a voice's plosives).
+    static func sound(
+        seconds: Int, frequency: Double = 660, amplitude: Double = 0.3, clicks: [Double] = [], clickLevel: Double = 0.9
+    ) async throws -> URL {
         let url = FileManager.default.temporaryDirectory.appending(path: "fixture-\(UUID().uuidString).m4a")
         let writer = try AVAssetWriter(outputURL: url, fileType: .m4a)
         let input = AVAssetWriterInput(
@@ -181,7 +184,8 @@ enum Fixture {
         var next = 0
         while next < frames {
             if input.isReadyForMoreMediaData {
-                guard input.append(try toneBuffer(frame: next, from: 0, frequency: frequency, amplitude: amplitude)) else { throw writer.error ?? WriteError() }
+                guard input.append(try toneBuffer(frame: next, from: 0, frequency: frequency, amplitude: amplitude, clicks: clicks, clickLevel: clickLevel))
+                else { throw writer.error ?? WriteError() }
                 next += 1
             } else {
                 try await Task.sleep(for: .milliseconds(2))
@@ -194,13 +198,16 @@ enum Fixture {
     }
 
     /// 1/30 s of 48 kHz mono sound: silent before `from` seconds, a tone after.
-    private static func toneBuffer(frame: Int, from: Double, frequency: Double = 440, amplitude: Double = 20_000.0 / 32_768) throws -> CMSampleBuffer {
+    private static func toneBuffer(
+        frame: Int, from: Double, frequency: Double = 440, amplitude: Double = 20_000.0 / 32_768, clicks: [Double] = [], clickLevel: Double = 0.9
+    ) throws -> CMSampleBuffer {
         let count = 1600
         let first = frame * count
         var samples = [Int16](repeating: 0, count: count)
         for i in 0..<count {
             let t = Double(first + i) / 48_000
-            if t >= from { samples[i] = Int16(sin(2 * .pi * frequency * t) * amplitude * 32_767) }
+            let level = clicks.contains { t >= $0 && t < $0 + 0.02 } ? clickLevel : amplitude
+            if t >= from { samples[i] = Int16(sin(2 * .pi * frequency * t) * level * 32_767) }
         }
         var description = AudioStreamBasicDescription(
             mSampleRate: 48_000, mFormatID: kAudioFormatLinearPCM,

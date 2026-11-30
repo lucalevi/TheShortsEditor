@@ -137,6 +137,29 @@ struct AudioMixTests {
     }
 }
 
+extension AudioMixTests {
+    /// Like the user's phone recordings: quiet (about −33 LUFS) with short peaks at −16 dBFS.
+    /// Turned up to −14 LUFS the peaks would clip, so they are limited instead of stopping short
+    /// (it stopped at about −18.7 before).
+    @Test func quietSpeechWithPeaksStillReachesYouTubesLevel() async throws {
+        var p = try await project(seconds: 6, toneFrom: nil)
+        let song = try await MediaProbe.probe(try await Fixture.sound(seconds: 6, amplitude: 0.04, clicks: [1, 2.5, 4], clickLevel: 0.16))
+        p.setMusic(p.addAsset(song))
+        p.music?.fadesIn = false
+        p.music?.fadesOut = false
+        let url = FileManager.default.temporaryDirectory.appending(path: "speech-\(UUID().uuidString).mp4")
+        try await Exporter.export(p, to: url)
+        let after = try #require(try await loudness(of: url))
+        #expect(abs(after - LoudnessMeter.youTubeTarget) < 1, "measured \(after) LUFS")
+        // No clipping: the encoded peaks stay under full scale.
+        var file = Project()
+        file.appendClip(of: file.addAsset(try await MediaProbe.probe(url)))
+        let whole = CMTimeRange(start: .zero, duration: CMTime(value: 6, timescale: 1))
+        let peak = try #require(try await AudioProbe.peak(of: file, in: whole))
+        #expect(20 * log10(Double(peak)) < -0.5)
+    }
+}
+
 @MainActor
 struct TransitionSoundTests {
     private let red: (UInt8, UInt8, UInt8, UInt8) = (0, 0, 255, 255)

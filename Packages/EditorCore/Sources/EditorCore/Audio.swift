@@ -325,11 +325,12 @@ public struct LoudnessMeter: Sendable {
     }
 
     /// The gain (a factor, 1 = unchanged) that brings the sound to `target` LUFS without pushing
-    /// peaks over `peakCeiling` or boosting by more than `maximumBoost`.
-    package func normalizingGain(target: Double = LoudnessMeter.youTubeTarget) -> Double {
+    /// peaks over `peakCeiling` or boosting by more than `maximumBoost`. `limiting`: how many dB
+    /// past the ceiling the peaks may go because a `PeakLimiter` will take them off.
+    package func normalizingGain(target: Double = LoudnessMeter.youTubeTarget, limiting: Double = 0) -> Double {
         guard let loudness = integratedLoudness, peak > 0 else { return 1 }
         let wanted = min(target - loudness, Self.maximumBoost)
-        let headroom = Self.peakCeiling - 20 * log10(Double(peak))
+        let headroom = Self.peakCeiling - 20 * log10(Double(peak)) + limiting
         return pow(10, min(wanted, headroom) / 20)
     }
 }

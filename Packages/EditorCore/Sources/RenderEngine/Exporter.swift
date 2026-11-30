@@ -32,14 +32,15 @@ public enum Exporter {
     /// Exports `project` to `url`, replacing any file there. `progress` goes from 0 to 1 and is
     /// called on the main actor. Cancelling the task stops the export and removes the partial file.
     /// With `evenOutLoudness`, the sound is first measured and then brought to YouTube's level
-    /// (−14 LUFS), without letting peaks clip. `range` makes an ordinary or an HDR file.
+    /// (−14 LUFS), without letting peaks clip: short peaks in the way are taken off by a
+    /// `PeakLimiter` (up to `PeakLimiter.maximumReduction`). `range` makes an ordinary or an HDR file.
     public static func export(
         _ project: Project, to url: URL, evenOutLoudness: Bool = true, range: DynamicRange = .standard,
         analysis: MediaAnalysis = MediaAnalysis(), progress: @escaping @MainActor (Double) -> Void = { _ in }
     ) async throws {
         var gain = 1.0
         if evenOutLoudness, let meter = try await AudioProbe.loudness(of: project, analysis: analysis) {
-            gain = meter.normalizingGain()
+            gain = meter.normalizingGain(limiting: PeakLimiter.maximumReduction)
         }
         try Task.checkCancellation()
         let built = try await CompositionBuilder.build(project, gain: gain, range: range, analysis: analysis)
@@ -87,7 +88,8 @@ public enum Exporter {
                     AVLinearPCMIsNonInterleaved: false,
                     AVLinearPCMIsBigEndianKey: false,
                 ])
-            audioOutput.alwaysCopiesSampleData = false
+            // The limiter changes the samples in place, so they must be a copy of their own.
+            audioOutput.alwaysCopiesSampleData = evenOutLoudness
             audioOutput.audioMix = built.audioMix
             audioOutput.audioTimePitchAlgorithm = .spectral
             let audioInput = AVAssetWriterInput(
@@ -104,7 +106,7 @@ public enum Exporter {
             }
             reader.add(audioOutput)
             writer.add(audioInput)
-            pumps.append(Pump(output: audioOutput, input: audioInput, label: "audio"))
+            pumps.append(Pump(output: audioOutput, input: audioInput, label: "audio", limiter: evenOutLoudness ? AudioLimiter() : nil))
         }
 
         guard reader.startReading() else { throw ExportError.failed(reader.error?.localizedDescription ?? "") }
@@ -207,10 +209,15 @@ nonisolated private final class Pump: @unchecked Sendable {
     private var _lastTime = CMTime.zero
     /// Touched only on `queue`.
     private var finished = false
+    /// Sound only: each buffer is limited once the next one is read (it looks ahead), so one is
+    /// held back. Both touched only on `queue`.
+    private let limiter: AudioLimiter?
+    private var held: CMSampleBuffer?
 
-    init(output: AVAssetReaderOutput, input: AVAssetWriterInput, label: String) {
+    init(output: AVAssetReaderOutput, input: AVAssetWriterInput, label: String, limiter: AudioLimiter? = nil) {
         self.output = output
         self.input = input
+        self.limiter = limiter
         queue = DispatchQueue(label: "export.\(label)")
     }
 
@@ -224,7 +231,21 @@ nonisolated private final class Pump: @unchecked Sendable {
             input.requestMediaDataWhenReady(on: queue) { [self] in
                 guard !finished else { return }
                 while input.isReadyForMoreMediaData {
-                    guard !isCancelled, let sample = output.copyNextSampleBuffer(), input.append(sample) else {
+                    let next = isCancelled ? nil : output.copyNextSampleBuffer()
+                    let sample: CMSampleBuffer?
+                    if let limiter, !isCancelled {
+                        // The held buffer goes out now that the one after it is known.
+                        sample = held
+                        held = next
+                        if let sample {
+                            limiter.process(sample, ahead: next)
+                        } else if next != nil {
+                            continue // the very first buffer: hold it
+                        }
+                    } else {
+                        sample = next
+                    }
+                    guard !isCancelled, let sample, input.append(sample) else {
                         finished = true
                         input.markAsFinished()
                         done.resume()
@@ -235,5 +256,35 @@ nonisolated private final class Pump: @unchecked Sendable {
                 }
             }
         }
+    }
+}
+
+/// A `PeakLimiter` over the exporter's sound buffers (interleaved stereo 32-bit float, 48 kHz),
+/// changing their samples in place. Used only on its pump's queue.
+nonisolated private final class AudioLimiter: @unchecked Sendable {
+    private var limiter = PeakLimiter()
+    /// The samples of the buffer read last time as `ahead`, so they are read only once.
+    private var cached: (buffer: CMSampleBuffer, samples: [Float])?
+
+    func process(_ buffer: CMSampleBuffer, ahead next: CMSampleBuffer?) {
+        guard var samples = cached?.buffer === buffer ? cached?.samples : Self.samples(of: buffer) else { return }
+        let following = next.flatMap(Self.samples(of:)) ?? []
+        cached = next.map { ($0, following) }
+        limiter.process(&samples, ahead: following[...])
+        guard let block = CMSampleBufferGetDataBuffer(buffer) else { return }
+        let status = samples.withUnsafeBytes { bytes in
+            CMBlockBufferReplaceDataBytes(with: bytes.baseAddress!, blockBuffer: block, offsetIntoDestination: 0, dataLength: bytes.count)
+        }
+        if status != kCMBlockBufferNoErr { Log.export.error("Limiting the sound: the samples couldn't be written back (\(status))") }
+    }
+
+    private static func samples(of buffer: CMSampleBuffer) -> [Float]? {
+        guard let block = CMSampleBufferGetDataBuffer(buffer) else { return nil }
+        let length = CMBlockBufferGetDataLength(block)
+        var samples = [Float](repeating: 0, count: length / MemoryLayout<Float>.size)
+        let status = samples.withUnsafeMutableBytes { bytes in
+            CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: bytes.count, destination: bytes.baseAddress!)
+        }
+        return status == kCMBlockBufferNoErr ? samples : nil
     }
 }

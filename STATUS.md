@@ -27,9 +27,9 @@ Pinch to zoom still needs a real trackpad to try.
 
 **13" window, done 2026-11-20 (committed and pushed, dd92e43):** the timeline is as tall as its lanes (up to half the window) instead of half the window whatever is on it, so at 1280×770 the viewer's picture went from ~290 to ~400 pt; drag the divider to choose a height, double-click it to fit again; empty captions and music lanes shrink. Toolbar, columns, export sheet and All Shorts already fitted at 1280×770 and 1000×680. `SplitLayoutTests`, UI test `testTheTimelineFitsA13InchScreen` (`SHORTS_TEST_WINDOW` sets the window size).
 
-**Captions, first part, done 2026-11-30 (not yet committed):** the user's own recordings are in `videos/` (3 iPhone clips, Italian, HDR; gitignored). Double-click a caption on the picture to fix its words there; the list keeps the current caption in sight; "po''" (apostrophe twice) and ↩ at a caption's end saved as "Split Caption" fixed. `make check` green; `CaptionEditingTests`, UI test `testFixACaptionWordOnThePicture`. Details in `CHANGELOG.md`.
+**Captions, first part, done 2026-11-30:** the user's own recordings are in `videos/` (3 iPhone clips, Italian, HDR; gitignored). Double-click a caption on the picture to fix its words there; the list keeps the current caption in sight; "po''" (apostrophe twice) and ↩ at a caption's end saved as "Split Caption" fixed. `make check` green; `CaptionEditingTests`, UI test `testFixACaptionWordOnThePicture`. Details in `CHANGELOG.md`.
 
-**Found, waiting on the user:** real phone speech exports at −18.7 LUFS instead of −14 (quiet recording with short peaks; the gain stops at the −1 dB peak ceiling). A gentle limiter before export would reach −14; asked the user.
+Committed and pushed (7f8086d). **Then a limiter (2026-11-30, not yet committed):** real phone speech exported at −18.7 LUFS (quiet, short peaks); `PeakLimiter` in the export now takes up to 6 dB off peaks, and the user's Short exports at −14.5 LUFS, −1.1 dBTP. `make check` green. Not judged by ear.
 
 Suggested next: the rest of Captions (a wrong language picked by hand; room for the list on 13"), then Magic Short with `videos/`.
 
