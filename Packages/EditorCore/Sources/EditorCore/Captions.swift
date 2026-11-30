@@ -90,57 +90,6 @@ public struct Transcript: Codable, Equatable, Sendable {
     }
 }
 
-/// The languages captions can be made in. Each has an on-device speech model.
-public enum CaptionLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
-    case english = "en"
-    case italian = "it"
-    case german = "de"
-    case french = "fr"
-    case spanish = "es"
-    case portuguese = "pt"
-
-    public var id: String { rawValue }
-
-    /// The language's own name, so each speaker recognises theirs.
-    public var displayName: String {
-        switch self {
-        case .english: "English"
-        case .italian: "Italiano"
-        case .german: "Deutsch"
-        case .french: "Français"
-        case .spanish: "Español"
-        case .portuguese: "Português"
-        }
-    }
-
-    /// The language the user's Mac is set to, when it is one of ours.
-    public static func preferred(for locale: Locale = .current) -> CaptionLanguage {
-        locale.language.languageCode.flatMap { CaptionLanguage(rawValue: $0.identifier) } ?? .english
-    }
-}
-
-/// The spoken-language choice for making captions: one language, or found by listening.
-public enum CaptionLanguageChoice: Hashable, Identifiable, Sendable {
-    case automatic
-    case language(CaptionLanguage)
-
-    public var id: String {
-        switch self {
-        case .automatic: "auto"
-        case .language(let language): language.rawValue
-        }
-    }
-
-    public var displayName: String {
-        switch self {
-        case .automatic: "Find automatically"
-        case .language(let language): language.displayName
-        }
-    }
-
-    static var allCases: [CaptionLanguageChoice] { [.automatic] + CaptionLanguage.allCases.map { .language($0) } }
-}
-
 /// How the captions look. Each look is complete and tested, with its own word animation,
 /// rather than a set of knobs.
 public enum CaptionStyle: String, Codable, CaseIterable, Identifiable, Sendable {
@@ -263,34 +212,6 @@ public struct CaptionSettings: Codable, Equatable, Hashable, Sendable {
     /// Whether anything differs from how the style looks on its own.
     public var isCustomized: Bool {
         fontFamily != nil || sizeScale != 1 || textColor != nil || accentColor != nil
-    }
-}
-
-/// The simple choice of where captions go, offered instead of a free slider.
-public enum CaptionPlacement: String, CaseIterable, Identifiable, Sendable {
-    case top, middle, bottom
-
-    public var id: String { rawValue }
-
-    public var displayName: String {
-        switch self {
-        case .top: "Top"
-        case .middle: "Middle"
-        case .bottom: "Bottom"
-        }
-    }
-
-    public var verticalPosition: Double {
-        switch self {
-        case .top: 0.25
-        case .middle: 0.5
-        case .bottom: 0.66
-        }
-    }
-
-    /// The placement closest to a stored position.
-    public init(_ position: Double) {
-        self = Self.allCases.min { abs($0.verticalPosition - position) < abs($1.verticalPosition - position) } ?? .bottom
     }
 }
 

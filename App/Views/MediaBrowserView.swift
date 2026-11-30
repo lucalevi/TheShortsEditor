@@ -119,9 +119,13 @@ struct SidebarView: View {
                 case .text: TextBrowser(model: model)
                 case .transitions: TransitionsBrowser(model: model)
                 case .effects: EffectsBrowser(model: model)
-                case .captions, .script:
-                    BrowserSubPicker(model: model, choices: [(.captions, "Captions"), (.script, "Script")])
-                    if model.sidebar == .captions { CaptionsView(model: model) } else { ScriptView(model: model) }
+                case .captions, .captionLook, .script:
+                    BrowserSubPicker(model: model, choices: [(.captions, "Words"), (.captionLook, "Look"), (.script, "Script")])
+                    switch model.sidebar {
+                    case .captions: CaptionsView(model: model)
+                    case .captionLook: CaptionLookView(model: model)
+                    default: ScriptView(model: model)
+                    }
                 case .storyboard: StoryboardView(model: model)
                 }
             }

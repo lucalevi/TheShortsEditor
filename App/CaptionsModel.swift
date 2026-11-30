@@ -66,6 +66,9 @@ final class CaptionsModel {
     var toEdit: CaptionPage.ID?
     /// Where the cursor goes in that caption, in characters.
     var editCursor = 0
+    /// The language the captions seem to be spoken in, when it isn't the one picked by hand
+    /// (Italian speech captioned as English comes out as nonsense, with no other sign).
+    var languageSuggestion: CaptionLanguage?
     /// What Apple Intelligence is reading the script for, while it works.
     var wordModelJob: WordModel.Task?
     /// Real words used as fillers ("like", "tipo"), found by Apple Intelligence in the Script panel.
@@ -102,6 +105,9 @@ final class CaptionsModel {
         if !quietly { sidebar = .captions }
         if findsLanguage, let inUse = project.captionLanguageInUse { spokenLanguage = inUse }
         let detects = findsLanguage && project.captionLanguageInUse == nil
+        // Picked by hand: once the captions are made, check that the speech sounds like it.
+        let checksLanguage = !findsLanguage && !quietly
+        languageSuggestion = nil
         guard detects || !project.assetsNeedingTranscription(in: spokenLanguage).isEmpty else {
             if !quietly { apply("Show Captions") { $0.captions.isVisible = true } }
             return
@@ -118,7 +124,7 @@ final class CaptionsModel {
                         spokenLanguage = language
                     }
                     job = .downloading(0)
-                    progress.detail("Getting \(language.displayName) ready")
+                    progress.detail("Getting \(language.englishName) ready")
                     try await Transcriber.prepare(language) { fraction in
                         if case .downloading = self.job { self.job = .downloading(fraction) }
                     }
@@ -132,6 +138,11 @@ final class CaptionsModel {
                         transcripts[asset.id] = try await Transcriber.transcribe(asset.url, name: asset.name, language: language)
                     }
                     try Task.checkCancellation()
+                    if checksLanguage, !transcripts.isEmpty, let first = assets.first {
+                        progress.detail("Checking the language")
+                        let heard = try await Transcriber.detectLanguage(of: first.url, name: first.name, fallback: language)
+                        if heard != language { languageSuggestion = heard }
+                    }
                     return (language, transcripts)
                 }
                 apply(quietly ? "Make Voice-Over Captions" : "Make Captions") { project in
@@ -142,7 +153,7 @@ final class CaptionsModel {
                     alert = AlertMessage(
                         title: "No speech found",
                         message:
-                            "No words in \(language.displayName) were heard in your Short. "
+                            "No words in \(language.englishName) were heard in your Short. "
                             + "Check the language, or that the clips or voice-overs have someone talking."
                     )
                 }
@@ -157,6 +168,15 @@ final class CaptionsModel {
 
     func cancel() {
         task?.cancel()
+    }
+
+    /// Makes the captions again in the suggested language (replacing the ones in the language
+    /// picked by hand), as one undoable step.
+    func useSuggestedLanguage() {
+        guard let language = languageSuggestion else { return }
+        languageSuggestion = nil
+        languageChoice = .language(language)
+        make()
     }
 
     // MARK: A second language

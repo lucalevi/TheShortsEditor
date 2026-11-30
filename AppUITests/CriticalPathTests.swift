@@ -185,6 +185,15 @@ final class CriticalPathTests: XCTestCase {
         app.typeText("si vedono le\r")
         XCTAssertTrue(app.menuItems["Undo Edit Caption"].waitForExistence(timeout: 10), "The fixed word wasn't saved as Edit Caption")
         XCTAssertTrue(waitFor { !field.exists }, "The words box stayed open after Return")
+
+        // The looks have a tab of their own, so the words get the whole panel.
+        let labelled = { [app] (label: String) in app!.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch }
+        labelled("Captions").click()
+        XCTAssertTrue(labelled("Words").waitForExistence(timeout: 10), "The Captions tab has no Words tab")
+        labelled("Look").click()
+        XCTAssertTrue(app.buttons["Bold Pop"].waitForExistence(timeout: 10), "The Look tab doesn't show the caption looks")
+        app.buttons["Karaoke"].click()
+        XCTAssertTrue(app.menuItems["Undo Change Caption Style"].waitForExistence(timeout: 10))
     }
 
     func testAShortWithMissingMediaOpensAndSaysSo() throws {

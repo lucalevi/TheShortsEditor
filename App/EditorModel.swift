@@ -216,6 +216,8 @@ final class EditorModel {
         case transitions = "Transitions"
         case effects = "Effects"
         case captions = "Captions"
+        /// Inside the Captions tab: how the captions look.
+        case captionLook = "Caption Look"
         /// Inside the Captions tab: edit by text.
         case script = "Script"
         /// Only while the Short has a storyboard.

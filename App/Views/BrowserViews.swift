@@ -63,7 +63,7 @@ enum BrowserTab: String, CaseIterable, Identifiable {
         case .text: self = .text
         case .transitions: self = .transitions
         case .effects: self = .effects
-        case .captions, .script: self = .captions
+        case .captions, .captionLook, .script: self = .captions
         case .storyboard: return nil
         }
     }

@@ -7,6 +7,29 @@ the decisions that shape the code are in `docs/adr/`.
 Moved here from `STATUS.md` on 2026-11-18 (F31); the text is as it was written at the time, so
 "next" in an entry means next *then*.
 
+## 2026-11-30: Usability pass 2: captions (second part)
+
+Task: the user's Italian clips captioned with **English picked by hand**. Found: nonsense
+("Ecuong", "mia cavena", "primatos, cosimo"), most of the speech missing, and no sign of why;
+the language picker was at the very bottom of the settings, out of sight on a 13" window (and
+said "Find automatically" even with captions in English). The words list had ~4 rows under the looks.
+- **"This sounds like Italian, not English."** After making captions in a language picked by
+  hand, the app listens to the first file in the likely languages (`Transcriber.detectLanguage`,
+  as for "Find automatically") and, if another wins, shows a bar above the words: **Make Them in
+  Italian** (one undo step, replacing them) or **Keep English** (`CaptionsModel.languageSuggestion`,
+  `LanguageSuggestionBar`). Checked on screen: shown for the user's clips, Make Them in Italian
+  gave the right captions. `TranscriberTests.italianSpeechIsFoundWhenEnglishWasPicked` (`say -v
+  Alice`), `CaptionEditingTests`.
+- **Captions ▸ Words · Look · Script.** Words: Show captions, the spoken language (the captions'
+  own, never "Find automatically" once made) with **Make in Italian** when another is picked, or
+  **Update** for new clips, the ⋯ menu, then the list (8 rows at 1280×770, was 4). Look: the looks,
+  position, second language and design (`CaptionLookView`, `CaptionWordsHeader`,
+  `Sidebar.captionLook`). UI test `testFixACaptionWordOnThePicture` now also picks a look there.
+- Language names inside sentences are in English ("Make in Italian"; `CaptionLanguage.englishName`);
+  the pickers keep each language's own name.
+- Help ▸ Captions updated. `CaptionLanguage`, its choice and `CaptionPlacement` moved to
+  `CaptionChoices.swift`, bringing `Captions.swift` under the length limit (its baseline entry dropped).
+
 ## 2026-11-30: A limiter, so quiet phone speech reaches YouTube's level
 
 The user's own clips exported at −18.7 LUFS instead of −14: phone speech is quiet (~−33 LUFS)

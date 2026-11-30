@@ -172,9 +172,11 @@ enum HelpTopic: String, CaseIterable, Identifiable {
             [
                 Section(lines: [
                     "Text ▸ Make Captions listens to your Short on this Mac and writes what is said, word by word. Nothing is sent anywhere.",
-                    "Correct a word by clicking it in the Captions list. Press Return in a caption to split it, "
-                        + "and Delete at its start to join it to the one before.",
-                    "Choose how captions look in the Captions panel. Key words can be highlighted and emoji added after a word.",
+                    "Correct a word by double-clicking the caption in the viewer, or by clicking it in the Words list. "
+                        + "Press Return in a caption to split it, and Delete at its start to join it to the one before.",
+                    "If the captions come out as nonsense, the language is wrong: pick the right one above the Words list "
+                        + "and choose Make. When you picked a language yourself, the app also listens and tells you if it sounds like another.",
+                    "Choose how captions look in Captions ▸ Look. Key words can be highlighted and emoji added after a word.",
                     "File ▸ Export Subtitle File (.srt)… writes them as a file for YouTube, if you prefer YouTube's own captions.",
                 ])
             ]

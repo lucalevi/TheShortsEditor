@@ -26,6 +26,11 @@ private var englishInstalled: Bool {
     }
 }
 
+private func installed(_ language: CaptionLanguage) async -> Bool {
+    guard SpeechTranscriber.isAvailable, let locale = try? await Transcriber.locale(for: language) else { return false }
+    return await SpeechTranscriber.installedLocales.contains(locale)
+}
+
 @MainActor
 struct TranscriberTests {
     @Test func picksARealRegionForEachLanguage() async throws {
@@ -56,6 +61,18 @@ struct TranscriberTests {
         var next = AttributedString(" di")
         next.audioTimeRange = CMTimeRange(start: CMTime(value: 1, timescale: 1), duration: CMTime(value: 1, timescale: 2))
         #expect(Transcriber.words(in: word + apostrophe + next).map(\.text) == ["un", "po'", "di"])
+    }
+
+    /// Italian speech captioned with English picked by hand: the check after making the captions
+    /// finds Italian (the app then suggests making them in Italian).
+    @Test(.timeLimit(.minutes(2)))
+    func italianSpeechIsFoundWhenEnglishWasPicked() async throws {
+        guard await installed(.english), await installed(.italian) else { return } // Needs both models on this Mac.
+        let url = try spoken(
+            "Ecco qua un filmato della mia camera, dove si vedono le cose più importanti che ho. Poi qua ci sono altre icone.",
+            voice: "Alice")
+        let heard = try await Transcriber.detectLanguage(of: url, name: "speech", fallback: .english)
+        #expect(heard == .italian)
     }
 
     @Test(.timeLimit(.minutes(2)))

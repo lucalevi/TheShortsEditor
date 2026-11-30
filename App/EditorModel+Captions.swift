@@ -60,6 +60,7 @@ extension EditorModel {
 
     func removeAllCaptions() {
         captioning.modelFillers = []
+        captioning.languageSuggestion = nil
         apply("Delete Captions") { $0.removeAllCaptions() }
     }
 

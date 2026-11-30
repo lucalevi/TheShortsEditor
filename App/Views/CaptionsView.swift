@@ -2,7 +2,8 @@ import EditorCore
 import RenderEngine
 import SwiftUI
 
-/// Making captions, choosing how they look, and fixing their words.
+/// Making captions and fixing their words. How they look is the next tab (`CaptionLookView`),
+/// so on a small screen the words get the whole panel (they had ~4 rows under the looks).
 struct CaptionsView: View {
     @Bindable var model: EditorModel
 
@@ -13,15 +14,21 @@ struct CaptionsView: View {
             MakeCaptions(model: model)
         } else {
             VStack(spacing: 0) {
-                // Scrolls on its own, so opening the design options never pushes the window around.
-                ScrollView {
-                    CaptionSettingsForm(model: model)
-                }
-                .frame(maxHeight: 330)
-                .fixedSize(horizontal: false, vertical: false)
+                CaptionWordsHeader(model: model)
                 Divider()
                 CaptionList(model: model)
             }
+        }
+    }
+}
+
+/// How the captions look: style, position, a second language, design.
+struct CaptionLookView: View {
+    @Bindable var model: EditorModel
+
+    var body: some View {
+        ScrollView {
+            CaptionSettingsForm(model: model)
         }
     }
 }
@@ -102,10 +109,6 @@ private struct CaptionSettingsForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle("Show captions", isOn: Binding(get: { settings.isVisible }, set: { model.setCaptionsVisible($0) }))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-
             CaptionLookGrid(model: model, settings: settings)
 
             VStack(alignment: .leading, spacing: 6) {
@@ -129,18 +132,6 @@ private struct CaptionSettingsForm: View {
             SecondLanguage(model: model, settings: settings)
 
             CaptionDesign(model: model, settings: settings)
-
-            let missing = model.project.assetsNeedingTranscription(in: model.captioning.languageForNewCaptions)
-            HStack {
-                LanguagePicker(model: model).labelsHidden().controlSize(.small)
-                Spacer()
-                if !missing.isEmpty {
-                    Button("Update Captions") { model.captioning.make() }
-                        .controlSize(.small)
-                        .help("Make captions for clips and voice-overs that don't have them in this language yet")
-                }
-                CaptionsMoreMenu(model: model)
-            }
         }
         .padding(12)
         .disabled(model.captioning.job != nil)
@@ -420,7 +411,7 @@ private struct SecondLanguage: View {
 }
 
 /// Subtitle files, caption breaks and starting over.
-private struct CaptionsMoreMenu: View {
+struct CaptionsMoreMenu: View {
     let model: EditorModel
 
     var body: some View {

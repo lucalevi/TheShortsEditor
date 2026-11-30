@@ -58,4 +58,31 @@ struct CaptionEditingTests {
         #expect(model.captioning.pages.map(\.text) == ["si", "vendono le"])
         #expect(editor.undo.undoActionName == "Split Caption")
     }
+
+    @Test func aLanguageSuggestionMakesTheCaptionsAgainInThatLanguage() async throws {
+        let (editor, _) = try await shortWithCaption()
+        let captioning = editor.model.captioning
+        // English, as its speech model is on the Mac (German might start a download).
+        captioning.languageChoice = .language(.italian)
+        captioning.languageSuggestion = .english
+        captioning.useSuggestedLanguage()
+        #expect(captioning.languageSuggestion == nil)
+        #expect(captioning.languageChoice == .language(.english))
+        #expect(captioning.job != nil) // making them again
+        captioning.cancel()
+        _ = await waitUntil("making captions stops") { captioning.job == nil }
+    }
+
+    @Test func deletingTheCaptionsForgetsTheSuggestion() async throws {
+        let (editor, _) = try await shortWithCaption()
+        let model = editor.model
+        model.captioning.languageSuggestion = .italian
+        editor.step { model.removeAllCaptions() }
+        #expect(model.captioning.languageSuggestion == nil)
+    }
+
+    @Test func languageNamesInSentencesAreEnglish() {
+        #expect(CaptionLanguage.italian.englishName == "Italian")
+        #expect(CaptionLanguage.italian.displayName == "Italiano")
+    }
 }
