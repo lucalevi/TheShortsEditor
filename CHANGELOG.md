@@ -7,6 +7,41 @@ the decisions that shape the code are in `docs/adr/`.
 Moved here from `STATUS.md` on 2026-11-18 (F31); the text is as it was written at the time, so
 "next" in an entry means next *then*.
 
+## 2026-11-30: Usability pass 2: Magic Short
+
+Task, with the user's three Italian iPhone clips (58 s): the Magic Short tile, pick the clips,
+make a Short with the defaults, then again at "About 30 seconds"; read the report; Undo; export.
+It is fast (under 5 s after listening) and the sheet and report are clear. Found and fixed:
+- **The language was preset to the Mac's (English)**, with no "Find automatically": Italian
+  speech would have come out as nonsense, and no pause or filler cut. The sheet now starts on
+  **Find automatically** (or the captions' language if the Short has some) and listens first; the
+  report says "Captions in Italian". A language picked by hand is checked as in Captions.
+- **Pause cutting cut a word** ("là", said quietly) and left a 5-frame scrap. Clip ▸ Remove
+  Pauses and Magic Short now never cut where the captions heard a word being said. The speech model
+  leaves no gaps between words (a pause is counted in the word before: "camera," lasted 0.9 s), so
+  only a word's start is protected, as long as saying its letters takes (0.1 s + 0.07 s a letter,
+  at least 0.2 s; `SilencePlan.spokenFrames`). With captions, sound under 10 frames with no word
+  in it goes with the pauses around it (`withoutScraps`). 16 cuts / 6.0 s before, 13 / 3.8 s now,
+  no word lost.
+- **"là la cosa" was cut as a repeated word**: repeats are now compared with accents (là/la,
+  è/e, où/ou are different words).
+- **"About 30 seconds" made a 10 s Short**: Apple Intelligence picked 2 of 7 sentences. Too few
+  picks are topped up with the liveliest other sentences while they fit (`MomentPicker.tidy`).
+  Sentences no longer run from one recording into the next (a clip ended without a full stop),
+  and a long run without full stops is split at its last comma, not at word 40 (which left "mi
+  serve più." as a sentence, then picked to open the Short). Leftover pieces of talking clips
+  under 10 frames go (`dropScraps`). The ending never runs into the next word said ("…online. E").
+  Now 23 s of whole sentences.
+- **The report said "Cut 13 pauses, 47.9 s in all"** when most of that was sentences left out:
+  it now gives what fillers and pauses took (`MagicReport.cleanedTime`).
+- Hook: "Ecco qua" is one lead-in ("Un filmatino della mia camera…", was "Qua un filmatino…"),
+  and a shortened hook ends at a comma rather than on the word after it.
+- Checked: one Undo puts the three clips back; the export is 23.1 s, −14.2 LUFS, −1.3 dBTP, Italian
+  captions, punch-ins. Tests: `SilenceTests` (quiet word kept, pause in the word before still cut,
+  scraps), `ScriptTests` (accents), `TemplateTests` (top-up, new recording, comma split),
+  `OneClickTests` (hook, ending, scraps, report), `MagicShortSheetTests` (AppTests), UI test
+  `testMagicShortAndOneUndo`.
+
 ## 2026-11-30: Usability pass 2: captions (second part)
 
 Task: the user's Italian clips captioned with **English picked by hand**. Found: nonsense

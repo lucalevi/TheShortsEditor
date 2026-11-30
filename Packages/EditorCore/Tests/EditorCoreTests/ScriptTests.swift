@@ -46,6 +46,15 @@ struct ScriptTests {
         #expect(found == [words[0].wordID, words[3].wordID, words[4].wordID])
     }
 
+    /// Accents tell words apart: "là la cosa" ("there the thing") and "è e" are not repeats
+    /// ("là" was cut from the user's own recording). Case and punctuation still don't count.
+    @Test func wordsThatDifferByAnAccentAreNotRepeats() {
+        let (p, _) = talking(words: ["e", "là", "la", "cosa", "che", "è", "e", "basta"])
+        #expect(p.fillerAndRepeatedWords().isEmpty)
+        let (q, _) = talking(words: ["Là,", "là", "sotto"])
+        #expect(q.fillerAndRepeatedWords().map(\.wordID) == [q.script[0].wordID])
+    }
+
     @Test func numbersSaidTwiceAreNotRepeats() {
         let (p, _) = talking(words: ["it", "was", "20", "20"])
         #expect(p.fillerAndRepeatedWords().isEmpty)

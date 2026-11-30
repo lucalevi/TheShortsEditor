@@ -15,7 +15,8 @@ struct MagicSession {
     }
 
     var options: MagicOptions
-    var language: CaptionLanguage
+    /// Found by listening unless picked (an English default gave Italian speakers nonsense).
+    var language: CaptionLanguageChoice
     var phase = Phase.choosing
 }
 
@@ -100,7 +101,9 @@ extension EditorModel {
         guard magic == nil else { return }
         playback.player.pause()
         let style = project.style ?? MagicShort.lastStyle
-        magic = MagicSession(options: MagicOptions(style: style, length: MagicShort.lastLength), language: captioning.spokenLanguage)
+        // The captions' language if the Short has some, else found by listening.
+        let language = project.captionLanguageInUse.map(CaptionLanguageChoice.language) ?? .automatic
+        magic = MagicSession(options: MagicOptions(style: style, length: MagicShort.lastLength), language: language)
         prepareMusic(style.music)
     }
 
@@ -142,8 +145,7 @@ extension EditorModel {
     func runMagic() {
         guard let session = magic, session.phase == .choosing, !project.timeline.clips.isEmpty else { return }
         let options = session.options
-        let language = session.language
-        captioning.spokenLanguage = language
+        let choice = session.language
         MagicShort.lastStyle = options.style
         MagicShort.lastLength = options.length
         magicTask = Task {
@@ -152,6 +154,10 @@ extension EditorModel {
                 if case .done? = magic?.phase { return }
                 magic?.phase = .working(text, fraction)
             }
+            // 0. Which language is spoken, unless picked.
+            let language = await magicLanguage(choice) { show("Listening for the language…") }
+            guard !Task.isCancelled else { return }
+            captioning.languageChoice = .language(language)
             // 1. What is said: for cutting filler words, captions and the hook.
             var transcripts: [MediaAsset.ID: Transcript] = [:]
             let assets = project.assetsNeedingTranscription(in: language)
@@ -173,6 +179,9 @@ extension EditorModel {
                 } catch {
                     // No speech model: carry on without captions.
                     Log.captions.failure("Getting ready to listen for Magic Short", error)
+                }
+                if case .language = choice, !transcripts.isEmpty, let first = assets.first {
+                    await checkPickedLanguage(language, heardIn: first)
                 }
             }
             // 2. How loud each moment is: for finding the pauses.
@@ -208,11 +217,32 @@ extension EditorModel {
                 report = project.makeMagic(options, levels: levels, music: music)
             }
             isRestyling = false
+            report.language = language
             if let music { loadPreviewsIfNeeded(music) }
             selection = nil
             playback.seek(to: .zero)
             magic?.phase = .done(report)
         }
+    }
+
+    /// The language Magic Short listens in: the one picked, else found by listening to the first
+    /// file heard (`listening` is called first, to say so).
+    private func magicLanguage(_ choice: CaptionLanguageChoice, listening: () -> Void) async -> CaptionLanguage {
+        if case .language(let picked) = choice { return picked }
+        guard let first = project.assetsHeard().first else { return captioning.spokenLanguage }
+        listening()
+        let fallback = captioning.spokenLanguage
+        return await Log.captions.attempt("Finding the language for Magic Short") {
+            try await Transcriber.detectLanguage(of: first.url, name: first.name, fallback: fallback)
+        } ?? fallback
+    }
+
+    /// Picked by hand: checks the speech sounds like it; if not, the Captions tab offers the other.
+    private func checkPickedLanguage(_ language: CaptionLanguage, heardIn asset: MediaAsset) async {
+        let heard = await Log.captions.attempt("Checking the language for Magic Short") {
+            try await Transcriber.detectLanguage(of: asset.url, name: asset.name, fallback: language)
+        }
+        if let heard, heard != language { captioning.languageSuggestion = heard }
     }
 
     func cancelMagic() {

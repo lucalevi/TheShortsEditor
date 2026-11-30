@@ -62,11 +62,16 @@ public struct MagicReport: Equatable, Sendable {
     public var hookTitleID: TextOverlay.ID?
     /// The hook title still says "Your hook here": no speech to take it from.
     public var hookNeedsText = false
+    /// How much shorter cutting filler words and pauses made it (the rest of `removedTime` is
+    /// sentences left out and quiet clips shortened).
+    public var cleanedTime = CMTime.zero
     /// How many sentences were kept, out of how many, when the best moments were picked.
     public var keptSentences: Int?
     public var sentencesSaid: Int?
     /// Whether the language model picked them (else the rules did).
     public var momentsByModel = false
+    /// The language the clips were listened to in.
+    public var language: CaptionLanguage?
 
     public init() {}
 }
@@ -113,8 +118,12 @@ public enum MagicShort {
         func bare(_ word: String) -> String {
             word.lowercased().trimmingCharacters(in: .punctuationCharacters)
         }
-        // Lead-ins go while something is left after them.
-        while sentence.count > 2, leadIns.contains(bare(sentence[0])) { sentence.removeFirst() }
+        // Lead-ins go while something is left after them ("Ecco qua" as a whole: "Qua un
+        // filmatino…" read oddly).
+        while sentence.count > 2, leadIns.contains(bare(sentence[0])) {
+            let leadIn = bare(sentence.removeFirst())
+            if leadIn == "ecco", sentence.count > 2, ["qua", "qui", "là", "lì"].contains(bare(sentence[0])) { sentence.removeFirst() }
+        }
         guard !sentence.isEmpty else { return nil }
         var text: String
         if sentence.count <= hookWords {
@@ -123,6 +132,8 @@ public enum MagicShort {
             while let last = text.last, ".,;:".contains(last) { text.removeLast() }
         } else {
             var kept = Array(sentence.prefix(hookWords - 1))
+            // A shortened title ends where a phrase does, when one ends after 3 words or more.
+            if let comma = kept.indices.dropLast().last(where: { $0 >= 2 && kept[$0].hasSuffix(",") }) { kept = Array(kept[...comma]) }
             while kept.count > 3, let last = kept.last, weakEndings.contains(bare(last)) { kept.removeLast() }
             text = kept.joined(separator: " ")
             while let last = text.last, ".,;:!?".contains(last) { text.removeLast() }
@@ -149,6 +160,7 @@ extension Project {
         report.hasSpeech = hasCaptions
 
         cleanUpForMagic(options, levels: levels, report: &report)
+        report.cleanedTime = max(startLength - duration, .zero)
         report.momentsByModel = options.momentsByModel
 
         if let kept = options.keptSentences {
@@ -157,6 +169,7 @@ extension Project {
             report.keptSentences = spokenSentences.count
             report.sentencesSaid = before
         }
+        dropScraps(speaking: speaking)
 
         if timeline.clips.count > 1 { shortenQuietClips(speaking: speaking) }
         fit(to: options.length.target)
@@ -223,6 +236,15 @@ extension Project {
 
     }
 
+    /// Takes out pieces of talking clips too short to be anything but a flash (a frame before a
+    /// sentence, a lone "E" left between sentences that were cut), keeping at least one clip.
+    mutating func dropScraps(speaking: Set<MediaAsset.ID>) {
+        let shortest = SilenceSettings.shortestKept
+        while let index = timeline.clips.firstIndex(where: { speaking.contains($0.assetID) && $0.duration < shortest }), timeline.clips.count > 1 {
+            removeRange(CMTimeRange(start: timeline.startTime(ofClipAt: index), duration: timeline.clips[index].duration))
+        }
+    }
+
     /// Cuts clips nobody talks in down to `MagicShort.quietClipLength`, keeping their middle.
     mutating func shortenQuietClips(speaking: Set<MediaAsset.ID>) {
         for index in timeline.clips.indices {
@@ -263,7 +285,15 @@ extension Project {
         guard let last = timeline.clips.indices.last else { return }
         let lastStart = duration - timeline.clips[last].duration
         if let word = script.last, word.clipID == timeline.clips[last].id {
-            let end = (word.range.end + MagicShort.endPadding).snappedToFrame()
+            var end = word.range.end + MagicShort.endPadding
+            // Never into the next word said ("…online. E" ended on the "E" of the sentence after).
+            let clip = timeline.clips[last]
+            if let words = transcripts[clip.assetID]?.words, let index = words.firstIndex(where: { $0.id == word.wordID }),
+                index + 1 < words.count, words[index + 1].start >= clip.sourceStart
+            {
+                end = min(end, lastStart + clip.timelineOffset(ofSourceTime: words[index + 1].start))
+            }
+            end = end.snappedToFrame()
             if end > lastStart + Clip.minimumDuration, end < duration {
                 timeline.clips[last].duration = end - lastStart
             }

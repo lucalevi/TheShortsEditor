@@ -197,7 +197,9 @@ struct MagicShortSheet: View {
                 GridRow {
                     Text("Language").font(.headline).fixedSize()
                     Picker("Language", selection: Binding(get: { session.language }, set: { value in model.updateMagic { $0.language = value } })) {
-                        ForEach(CaptionLanguage.allCases) { Text($0.displayName).tag($0) }
+                        Text(CaptionLanguageChoice.automatic.displayName).tag(CaptionLanguageChoice.automatic)
+                        Divider()
+                        ForEach(CaptionLanguage.allCases) { Text($0.displayName).tag(CaptionLanguageChoice.language($0)) }
                     }
                     .labelsHidden()
                     .fixedSize()
@@ -306,15 +308,20 @@ struct MagicShortSheet: View {
         var cuts: [String] = []
         if report.removedFillers > 0 { cuts.append(report.removedFillers == 1 ? "1 filler word" : "\(report.removedFillers) filler words") }
         if report.removedPauses > 0 { cuts.append(report.removedPauses == 1 ? "1 pause" : "\(report.removedPauses) pauses") }
+        // What the fillers and pauses took on their own (it said "47.9 s in all" when most of
+        // that was sentences left out).
         if !cuts.isEmpty {
-            lines.append("Cut \(cuts.joined(separator: " and ")), \(String(format: "%.1f", report.removedTime.seconds)) s in all")
-        } else if report.removedTime > .zero {
+            lines.append("Cut \(cuts.joined(separator: " and ")), \(String(format: "%.1f", report.cleanedTime.seconds)) s in all")
+        } else if report.removedTime > .zero, report.keptSentences == nil {
             lines.append("Made \(String(format: "%.1f", report.removedTime.seconds)) s shorter")
         }
         if let kept = report.keptSentences, let said = report.sentencesSaid {
             lines.append("Kept the best \(kept) of \(said) sentences, \(report.momentsByModel ? "picked by Apple Intelligence" : "the liveliest run")")
         }
-        if model.project.captions.isVisible, report.hasSpeech { lines.append("Captions in the \(model.project.style?.displayName ?? "") style") }
+        if model.project.captions.isVisible, report.hasSpeech {
+            let language = report.language.map { " in \($0.englishName)" } ?? ""
+            lines.append("Captions\(language), in the \(model.project.style?.displayName ?? "") style")
+        }
         if let id = report.hookTitleID, !report.hookNeedsText, let title = model.project.title(id: id) { lines.append("Hook title: “\(title.text)”") }
         if let music = model.project.music, let mood = music.mood { lines.append("\(mood.displayName) music, lowered while someone talks") }
         if model.project.style?.motion == .punchIns { lines.append("Punch-ins on every other cut") }

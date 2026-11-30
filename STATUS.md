@@ -19,7 +19,7 @@ Pinch to zoom still needs a real trackpad to try.
 | ~~Voice-over~~ | done 2026-11-19 | |
 | ~~Several things at once~~ | done 2026-11-19 | (still not for several: effects settings, colour sliders beyond the three, transitions) |
 | ~~Captions~~ | done 2026-11-30 (fix on the picture; wrong language noticed and offered; Words · Look · Script) | (accuracy on noisy outdoor speech still unknown) |
-| Magic Short | Pick clips, preview, tweak; always clear what was changed | Does it say what it cut? Does one undo revert it all? |
+| ~~Magic Short~~ | done 2026-11-30 (language found by listening; no word cut; 30 s means about 30 s; honest report; one Undo) | (the hook depends on the recognizer's commas) |
 | ~~Reordering clips~~ | done 2026-11-19  | |
 | ~~13" window~~ | done 2026-11-20 | (the details panel still scrolls for Colour and Effects) |
 
@@ -33,7 +33,9 @@ Committed and pushed (7f8086d). **Then a limiter (2026-11-30, not yet committed)
 
 Limiter committed and pushed (ed6b4cb). **Captions, second part, done 2026-11-30 (not yet committed):** English picked by hand for Italian speech now says "This sounds like Italian, not English" with Make Them in Italian; the captions panel is Words · Look · Script (the words list went from ~4 to 8 rows on 13"), the language is at the top of Words. `make check` green; details in `CHANGELOG.md`.
 
-Suggested next: Magic Short with `videos/` (does it say what it cut, one undo, pauses on real speech).
+Captions part 2 committed and pushed (9f510df). **Magic Short, done 2026-11-30 (not yet committed):** found the language preset to English, a quiet word cut by pause removal, "là la" cut as a repeat, "About 30 seconds" giving 10 s with a fragment as the opening, and a misleading report; all fixed (details in `CHANGELOG.md`). Clip ▸ Remove Pauses also no longer cuts words the captions heard. `make check` green.
+
+**The second usability pass is done** for every area in the table. Suggested next: a 20-minute session with someone who has never seen the app (five tasks, no help), the not-yet-verified-on-screen items under Loose ends, or the first release (0.1.0) when the user says.
 
 **Waiting on the user for this pass:** two or three real phone recordings of the user talking (the only footage I can't make), and ideally one 20-minute session with someone who has never seen the app (five tasks, no help).
 

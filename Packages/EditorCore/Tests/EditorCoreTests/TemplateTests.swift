@@ -170,6 +170,48 @@ struct TemplateTests {
         #expect(MomentPicker.tidy([], in: sentences, target: 9) == nil)
     }
 
+    /// A long run without full stops is split at its last comma, not at word 40 (which left the
+    /// last words, "mi serve più.", as a sentence of their own).
+    @Test func aLongRunIsSplitAtACommaNotMidPhrase() {
+        var p = Project()
+        let a = p.addAsset(video("a.mov", seconds: 60))
+        p.appendClip(of: a)
+        let first = (1...28).map { "w\($0)" }.joined(separator: " ") + " licone,"
+        let second = (1...15).map { "v\($0)" }.joined(separator: " ") + " più."
+        p.transcripts[a] = spoken([first + " " + second], gap: 0)
+        let sentences = p.spokenSentences
+        #expect(sentences.map(\.wordCount) == [29, 16])
+        #expect(sentences[0].text.hasSuffix("licone,"))
+    }
+
+    /// A clip that ends without a full stop doesn't run into the next recording's first sentence.
+    @Test func aNewRecordingStartsANewSentence() {
+        var p = Project()
+        let a = p.addAsset(video("a.mov", seconds: 10))
+        let b = p.addAsset(video("b.mov", seconds: 10))
+        p.appendClip(of: a)
+        p.appendClip(of: b)
+        p.transcripts[a] = spoken(["and here is another thing"], gap: 0)
+        p.transcripts[b] = spoken(["This is another video."], gap: 0)
+        // Clip a ends right after its last word, so no pause splits them.
+        p.timeline.clips[0].duration = t(2.5)
+        #expect(p.spokenSentences.map(\.text) == ["and here is another thing", "This is another video."])
+    }
+
+    /// The language model picked 2 of 7 sentences for "About 30 seconds" (a 10 s Short): the
+    /// liveliest others are added, in order, while they fit.
+    @Test func tooFewPicksAreToppedUp() throws {
+        var p = Project()
+        let id = p.addAsset(video("talk.mov", seconds: 120))
+        p.appendClip(of: id)
+        p.transcripts[id] = spoken((1...10).map { "Sentence number \($0) has six words." })
+        let sentences = p.spokenSentences // 3 s each
+        let tidied = try #require(MomentPicker.tidy([1, 6], in: sentences, target: 20))
+        #expect(tidied.contains(1) && tidied.contains(6))
+        #expect(tidied == tidied.sorted())
+        #expect(tidied.count == 6) // 18 s: 90% of 20 s holds six
+    }
+
     @Test func onlyTheChosenSentencesAreKept() {
         var p = Project()
         let id = p.addAsset(video("talk.mov", seconds: 60))

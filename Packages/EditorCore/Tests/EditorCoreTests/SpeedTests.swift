@@ -91,7 +91,7 @@ struct SpeedTests {
     }
 
     @Test func pausesAreFoundAtTheRightPlaceOnAFastClip() {
-        var (p, id) = talking()
+        var (p, id) = talking(words: ["one", "two"]) // said in the first 2 s
         p.setSpeed(2, for: p.timeline.clips[0].id)
         // Loud for the first 2 s of the file, then quiet.
         let levels = AudioLevels(decibels: (0..<300).map { $0 < 60 ? -10 : -80 })

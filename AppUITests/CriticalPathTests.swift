@@ -196,6 +196,30 @@ final class CriticalPathTests: XCTestCase {
         XCTAssertTrue(app.menuItems["Undo Change Caption Style"].waitForExistence(timeout: 10))
     }
 
+    /// The "Magic Short" task (usability pass 2): the sheet finds the language by itself (it was
+    /// English for everyone, so Italian speech came out as nonsense), makes the Short, says what
+    /// it did, and one Undo puts everything back.
+    func testMagicShortAndOneUndo() throws {
+        try begin()
+        launch(fresh: true, videoSeconds: 6, captionWords: "here is my best trick for you today.")
+        let clips = timelineClips
+        XCTAssertTrue(clips.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.menuItems["Undo Make Captions"].waitForExistence(timeout: 20))
+        front()
+        app.buttons["Magic…"].click()
+        let make = app.buttons["Make My Short"]
+        XCTAssertTrue(make.waitForExistence(timeout: 10), "The Magic Short sheet didn't open")
+        XCTAssertEqual(app.popUpButtons["Language"].value as? String, "Find automatically", "The language should be found by listening")
+        make.click()
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 120), "Magic Short never finished")
+        done.click()
+        XCTAssertTrue(app.menuItems["Undo Magic Short"].waitForExistence(timeout: 10))
+        menu("Undo Magic Short")
+        XCTAssertTrue(waitFor { clips.count == 1 }, "Undo didn't put the one clip back")
+        XCTAssertTrue(app.menuItems["Redo Magic Short"].waitForExistence(timeout: 10))
+    }
+
     func testAShortWithMissingMediaOpensAndSaysSo() throws {
         try begin()
         launch(fresh: true, videoSeconds: 2)

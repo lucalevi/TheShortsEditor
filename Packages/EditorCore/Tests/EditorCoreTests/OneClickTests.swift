@@ -191,6 +191,12 @@ struct MagicShortTests {
                 == "Did you know that most people…")
         #expect(MagicShort.hookText(from: timed(["So", "here's", "the", "trick", "to", "it", "all", "really.", "Yes"])) == "Here's the trick to it all really")
         #expect(MagicShort.hookText(from: timed(["Allora,", "ecco", "il", "mio", "trucco."])) == "Il mio trucco")
+        // "Ecco qua" is one lead-in (the user's own clip: "Qua un filmatino…" read oddly).
+        #expect(
+            MagicShort.hookText(from: timed("Ecco qua un filmatino della mia camera, dove si vedono le cose.".split(separator: " ").map(String.init)))
+                == "Un filmatino della mia camera…")
+        // A shortened title ends at a comma rather than on the word after it.
+        #expect(MagicShort.hookText(from: timed(["My", "best", "trick,", "and", "you", "need", "it", "now."])) == "My best trick…")
         // A sentence that is only lead-ins keeps them.
         #expect(MagicShort.hookText(from: timed(["Okay", "so."])) == "Okay so")
         #expect(MagicShort.hookText(from: []) == nil)
@@ -224,6 +230,50 @@ struct MagicShortTests {
         // The last word is followed by only the end padding.
         let lastWord = try! #require(p.script.last)
         #expect(p.duration - lastWord.range.end <= MagicShort.endPadding + .oneFrame)
+        // The report says what the fillers and pauses took on their own.
+        #expect(report.cleanedTime > .zero && report.cleanedTime <= report.removedTime)
+    }
+
+    /// The ending stops where the next word said begins, even when that is sooner than the usual
+    /// padding: the recognizer counts a pause in the word before, so the next one follows at once
+    /// ("…online. E" ended on the "E" of the sentence that was left out).
+    @Test func theEndingNeverRunsIntoTheNextWord() throws {
+        var p = Project()
+        let a = p.addAsset(video("talk.mov", seconds: 10))
+        p.appendClip(of: a)
+        p.transcripts[a] = Transcript(
+            language: .italian,
+            words: [
+                Word(text: "bene", start: t(1), duration: t(0.5)),
+                Word(text: "online.", start: t(1.5), duration: t(0.5)),
+                Word(text: "E", start: t(2), duration: t(0.5)),
+            ])
+        // The clip stops partway into "E", so it isn't one of the Short's words.
+        p.timeline.clips[0].duration = (t(2) + MagicShort.endPadding).snappedToFrame()
+        #expect(try #require(p.script.last).text == "online.")
+        p.makeLoopFriendlyEnding()
+        #expect(p.duration == t(2))
+    }
+
+    /// Pieces of a talking clip a few frames long (left over around sentences that were cut)
+    /// would flash by: they go.
+    @Test func scrapsOfTalkingClipsGo() {
+        var p = Project()
+        let a = p.addAsset(video("talk.mov", seconds: 12))
+        p.appendClip(of: a)
+        p.timeline.split(at: t(0.1))
+        p.timeline.split(at: t(5))
+        p.timeline.split(at: t(5.2))
+        #expect(p.timeline.clips.count == 4)
+        p.dropScraps(speaking: [a])
+        #expect(p.timeline.clips.map { $0.duration.seconds.rounded() } == [5, 7])
+        // Never the last clip, and not clips nobody talks in.
+        var q = Project()
+        let b = q.addAsset(video("view.mov", seconds: 1))
+        q.appendClip(of: b)
+        q.timeline.clips[0].duration = t(0.2)
+        q.dropScraps(speaking: [b])
+        #expect(q.timeline.clips.count == 1)
     }
 
     @Test func quietFootageBecomesAMontage() {

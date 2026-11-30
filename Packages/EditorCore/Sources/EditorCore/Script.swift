@@ -18,8 +18,8 @@ extension TimedWord {
 
 /// Words compared without case, accents or punctuation ("Ciao," and "ciao" are the same).
 enum WordText {
-    static func normalized(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    static func normalized(_ text: String, keepingAccents: Bool = false) -> String {
+        text.folding(options: keepingAccents ? [.caseInsensitive] : [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .trimmingCharacters(in: .punctuationCharacters.union(.symbols).union(.whitespaces))
     }
 }
@@ -73,8 +73,11 @@ extension Project {
         return found
     }
 
+    /// The same word said again. Accents count: in Italian and French they tell words apart
+    /// ("là la cosa", "there the thing", lost its "là" as a repeat).
     private func same(_ a: TimedWord, _ b: TimedWord) -> Bool {
-        a.clipID == b.clipID && WordText.normalized(a.text) == WordText.normalized(b.text) && !WordText.normalized(a.text).isEmpty
+        let text = WordText.normalized(a.text, keepingAccents: true)
+        return a.clipID == b.clipID && !text.isEmpty && text == WordText.normalized(b.text, keepingAccents: true)
     }
 
     private func isNumber(_ text: String) -> Bool { text.contains { $0.isNumber } }
