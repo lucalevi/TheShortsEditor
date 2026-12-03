@@ -86,6 +86,8 @@ Severity: **A** = breaks the flow for everyone, on every Short. **B** = slows pe
 
 ## 4. Not yet audited (next pass)
 
+_Done since: captions, voice-over, Magic Short, reordering, several at once, the 13" window (pass 2); B-roll from Media, transitions, the Sounds panel (2026-12-03)._
+
 Captions from start to finish (make, edit a word, style, move), voice-over recording, B-roll by dragging from Media, transitions on the timeline, Magic Short, Storyboard and Template from the home screen, Sounds panel, speed and freeze frame, reordering clips by drag, multiple selection (⌘-click, ⇧-click, ⌘A) and acting on it, keyframes in the viewer, the Script panel, Settings, Find Missing Files, and the whole thing in a small (13") window. Also: a session with someone who has never seen the app (5 tasks, no help, note where they stop), which is the real test of R2.
 
 ---

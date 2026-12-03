@@ -225,31 +225,15 @@ struct FlowLayout: Layout {
 
 // MARK: - Sounds
 
-/// Voice-over recording and the sound effects that come with the app.
+/// The sound effects that come with the app, and the sound files in Media.
 struct SoundsView: View {
     @Bindable var model: EditorModel
 
     var body: some View {
         List {
-            Section("Voice-over") {
-                VStack(alignment: .leading, spacing: 6) {
-                    if model.isRecordingVoiceOver {
-                        Button("Stop Recording", systemImage: "stop.circle.fill") { model.stopVoiceOver() }
-                            .controlSize(.large)
-                    } else {
-                        Button("Record Voice-Over", systemImage: "mic.circle.fill") { model.startVoiceOver() }
-                            .controlSize(.large)
-                            .disabled(model.project.timeline.clips.isEmpty)
-                    }
-                    Text(
-                        "Starts at the playhead after 3-2-1. Your Short plays silently while you talk. Stop with the button or Space. The music is lowered under your voice."
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.vertical, 4)
-            }
+            Text("Add puts a sound at the playhead, or drag it onto the timeline.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
             ForEach(SoundEffectGroup.allCases) { group in
                 Section(group.displayName) {
                     ForEach(group.effects) { effect in
@@ -270,6 +254,7 @@ struct SoundsView: View {
                         }
                         .contentShape(Rectangle())
                         .onTapGesture(count: 2) { model.addSoundEffect(effect) }
+                        .onDrag { model.startDragging(.sound(effect)) }
                     }
                 }
             }
@@ -285,6 +270,8 @@ struct SoundsView: View {
                                 .controlSize(.small)
                                 .disabled(model.project.timeline.clips.isEmpty)
                         }
+                        .contentShape(Rectangle())
+                        .draggable(asset.url)
                     }
                 }
             }

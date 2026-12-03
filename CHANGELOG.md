@@ -7,6 +7,30 @@ the decisions that shape the code are in `docs/adr/`.
 Moved here from `STATUS.md` on 2026-11-18 (F31); the text is as it was written at the time, so
 "next" in an entry means next *then*.
 
+## 2026-12-03: Usability pass 3: B-roll, transitions and sounds
+
+Task, at 1280×770 with the sample clips: show a product shot over two talking clips, move and trim
+it, put a transition between the clips, and add a whoosh. Moving and trimming B-roll, the
+transition pop-up and the sound's details were fine. Found and fixed:
+- **The sound effects were out of sight**: the Audio tab had Music, then Voice-over, and the list
+  of sounds began below the edge of a 13" window. It is now Music · Sound Effects · Voice-Over
+  (`Sidebar.soundEffects`, `.voiceOver`), with six sounds in view.
+- **Sound effects can be dragged onto the timeline** (`BrowserDrop.sound`); before, only Add.
+- **Nothing showed where a drag would land**, except files over the main clips. Now the B-roll and
+  sounds lanes show a bar with the time, and browser tiles show their cut, clip or start
+  (`TimelineDrops.swift`; `EditorModel.draggedTile`, as a drag's contents can't be read before the drop).
+- **An added transition plays at once**, from a click, a drop or ⌥T (`showTransition`); the viewer
+  stayed where it was, so it wasn't seen. Only the pop-up did this.
+- **⌫ with a transition's pop-up open removes it**, as in iMovie (it did nothing).
+- **Files opened from Finder into a Short with clips go into Media** (`openFiles`), as Import does;
+  they were added to the end of the timeline, out of sight. Files dropped on the viewer still go to the end.
+- Tests: `BrowserTests` (sound dropped, transition played, opened files), UI test
+  `testAddATransitionAndDragASound`. Help updated.
+- `make check` hung for 24 minutes on a stuck `say` (it speaks the transcription tests' sound): it now
+  has 30 s, a second try, then a clear failure (`TranscriberTests`, `aStuckToolIsStopped`).
+- Not done: transition tiles are icons, with no preview on hover; music is heard only once added;
+  a drop on a lane doesn't snap to cuts.
+
 ## 2026-11-30: Usability pass 2: Magic Short
 
 Task, with the user's three Italian iPhone clips (58 s): the Magic Short tile, pick the clips,

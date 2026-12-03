@@ -123,6 +123,11 @@ final class EditorModel {
     }
     /// The cut whose transition is being chosen (the clip before it), for the picker on the timeline.
     var transitionPickerCut: Clip.ID?
+    /// The browser tile being dragged, so the timeline can show where it would land (what a drag
+    /// carries can only be read once it is dropped).
+    var draggedTile: BrowserDrop?
+    /// Files or a tile being dragged over the timeline, for the landing marker.
+    var dropHover: TimelineDropHover?
     /// Waiting for a click in the viewer to pick white or skin for a clip (see `EditorModel+Look`).
     var colorPick: ColorPick?
     /// Before/after: while on, the viewer shows every picture without its colour and filters.
@@ -211,7 +216,12 @@ final class EditorModel {
         case media = "Media"
         /// Inside the Media tab: the Photos library.
         case photos = "Photos"
+        /// Inside the Audio tab: music.
         case audio = "Audio"
+        /// Inside the Audio tab: the app's sound effects and the user's sound files.
+        case soundEffects = "Sound Effects"
+        /// Inside the Audio tab: recording a voice-over.
+        case voiceOver = "Voice-Over"
         case text = "Text"
         case transitions = "Transitions"
         case effects = "Effects"

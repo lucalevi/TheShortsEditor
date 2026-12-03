@@ -17,12 +17,7 @@ extension TimelineView {
                 .frame(width: max(contentWidth, 1), height: overlaysHeight)
                 .contentShape(Rectangle())
                 .gesture(emptySpaceGesture)
-                .onDrop(
-                    of: [.fileURL, .plainText],
-                    delegate: ClipRowDrop(
-                        onUpdate: { _ in }, onDrop: { urls, x in model.importFiles(urls, to: .overlay(at: time(at: x))) },
-                        onText: { dropBrowserTiles($0, at: $1) })
-                )
+                .onDrop(of: [.fileURL, .plainText], delegate: overlayLaneDrop)
                 .allowsHitTesting(true)
             if model.project.overlays.isEmpty {
                 Label("Drop B-roll or pictures here to show them over your clips", systemImage: "rectangle.on.rectangle")
@@ -268,11 +263,7 @@ extension TimelineView {
                 .frame(width: max(contentWidth, 1), height: soundsHeight)
                 .contentShape(Rectangle())
                 .gesture(emptySpaceGesture)
-                .onDrop(
-                    of: [.fileURL, .plainText],
-                    delegate: ClipRowDrop(
-                        onUpdate: { _ in }, onDrop: { urls, x in model.importFiles(urls, to: .sound(at: time(at: x))) },
-                        onText: { dropBrowserTiles($0, at: $1) }))
+                .onDrop(of: [.fileURL, .plainText], delegate: soundLaneDrop)
             if model.project.sounds.isEmpty, !model.project.timeline.clips.isEmpty {
                 Label("Sound effects and voice-overs go here (the microphone under the viewer, the Audio tab, or drop a sound file)", systemImage: "waveform")
                     .font(.caption2)

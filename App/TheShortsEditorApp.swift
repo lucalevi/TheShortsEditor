@@ -114,8 +114,8 @@ extension FocusedValues {
 }
 
 /// Reopens the last Short at launch, saves every window on quit, and receives files opened with
-/// the app from Finder or the Dock: projects are opened, videos go onto the timeline, a song
-/// becomes the music. (SwiftUI's onOpenURL drops files when several are opened at once; this gets
+/// the app from Finder or the Dock: projects are opened, other files go
+/// where `EditorModel.openFiles` says. (SwiftUI's onOpenURL drops files when several are opened at once; this gets
 /// them all together.)
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private weak var app: AppState?
@@ -163,7 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !pending.isEmpty else { return }
         let urls = pending
         pending = []
-        editor.importFiles(urls, addToTimeline: true)
+        editor.openFiles(urls)
     }
 
     /// Before any window closes for the quit (SwiftUI closes them, which would otherwise take each

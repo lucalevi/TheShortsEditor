@@ -196,6 +196,40 @@ final class CriticalPathTests: XCTestCase {
         XCTAssertTrue(app.menuItems["Undo Change Caption Style"].waitForExistence(timeout: 10))
     }
 
+    /// The "transitions and sounds" task (third audit): click a transition, remove it with ⌫ from
+    /// its pop-up, then find the sound effects (they were below the fold) and drag one on.
+    func testAddATransitionAndDragASound() throws {
+        try begin()
+        launch(fresh: true, videoSeconds: 6, windowSize: "1280x770")
+        let clips = timelineClips
+        XCTAssertTrue(clips.firstMatch.waitForExistence(timeout: 30))
+        front()
+        for _ in 0..<45 { press(.rightArrow) }
+        menu("Split at Playhead")
+        XCTAssertTrue(waitFor { clips.count == 2 })
+        let labelled = { [app] (label: String) in app!.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch }
+
+        labelled("Transitions").click()
+        app.buttons["Dissolve"].firstMatch.click()
+        let badge = app.buttons["Transition: Dissolve"]
+        XCTAssertTrue(badge.waitForExistence(timeout: 10), "The transition isn't on the cut")
+        badge.click()
+        XCTAssertTrue(app.buttons["Play It"].waitForExistence(timeout: 10), "The transition's pop-up didn't open")
+        press(.delete)
+        XCTAssertTrue(app.menuItems["Undo Remove Transition"].waitForExistence(timeout: 10), "⌫ didn't remove the transition")
+        XCTAssertEqual(clips.count, 2, "⌫ removed a clip instead")
+
+        labelled("Audio").click()
+        labelled("Sound Effects").click()
+        let whoosh = app.staticTexts["Whoosh"].firstMatch
+        XCTAssertTrue(whoosh.waitForExistence(timeout: 10) && whoosh.isHittable, "The sound effects aren't in sight")
+        // By coordinates: dragging the element itself fails, as XCTest can't scroll its list.
+        let grab = whoosh.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let target = clips.element(boundBy: 1).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        grab.click(forDuration: 0.3, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.5)
+        XCTAssertTrue(app.menuItems["Undo Add Whoosh"].waitForExistence(timeout: 10), "Dragging a sound onto the timeline didn't add it")
+    }
+
     /// The "Magic Short" task (usability pass 2): the sheet finds the language by itself (it was
     /// English for everyone, so Italian speech came out as nonsense), makes the Short, says what
     /// it did, and one Undo puts everything back.

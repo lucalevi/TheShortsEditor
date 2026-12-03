@@ -26,8 +26,7 @@ struct TransitionPicker: View {
                 }
                 ForEach(TransitionKind.allCases) { kind in
                     tile(kind.displayName, systemImage: kind.systemImage, hint: kind.hint, isChosen: transition?.kind == kind) {
-                        model.setTransition(kind, after: clipID)
-                        model.playTransition(after: clipID)
+                        model.showTransition(kind, after: clipID)
                     }
                 }
             }
@@ -136,7 +135,7 @@ struct CutBadge: View {
                 .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
         }
         .buttonStyle(.plain)
-        .help("Transition: \(kind.displayName). Click to change it.")
+        .help("Transition: \(kind.displayName). Click to change it, then ⌫ to remove it.")
         .accessibilityLabel("Transition: \(kind.displayName)")
         .popover(
             isPresented: Binding(

@@ -10,7 +10,7 @@ import Testing
 struct BrowserTests {
     @Test func dragPayloadsComeBackAsTheyLeft() {
         let drops: [BrowserDrop] = [
-            .title(.marker), .transition(.dissolve), .effect(.glitch), .filter(.noir), .filter(nil), .music(.chill),
+            .title(.marker), .transition(.dissolve), .effect(.glitch), .filter(.noir), .filter(nil), .music(.chill), .sound(.whoosh),
         ]
         for drop in drops { #expect(BrowserDrop(text: drop.text) == drop) }
         // Ordinary text dragged in (from another app) is not a tile.
@@ -27,6 +27,7 @@ struct BrowserTests {
         }
         #expect(BrowserTab(.photos) == .media)
         #expect(BrowserTab(.script) == .captions)
+        #expect(BrowserTab(.soundEffects) == .audio)
     }
 
     @Test func aTitleTileAddsAStyledTitleInOneStep() async throws {
@@ -62,5 +63,44 @@ struct BrowserTests {
         let title = try #require(model.project.titles.first)
         #expect(title.style == .bold)
         #expect(title.start <= CMTime(value: 1, timescale: 1))
+    }
+
+    @Test func aSoundEffectStartsWhereItIsDropped() async throws {
+        let editor = TestEditor.withNewShort()
+        await editor.importToTimeline([try await TestMedia.video(seconds: 4)])
+        let model = editor.model
+        // The file is made and read before the edit, so the undo group stays open until it is there.
+        editor.undo.beginUndoGrouping()
+        model.dropBrowserItem(.sound(.whoosh), at: CMTime(value: 2, timescale: 1))
+        await waitUntil("the whoosh is on the timeline") { !model.project.sounds.isEmpty }
+        editor.undo.endUndoGrouping()
+        #expect(model.project.sounds.first?.start == CMTime(value: 2, timescale: 1))
+        #expect(model.currentTime == .zero)
+    }
+
+    /// A transition plays from a second before its cut, so what was added is seen.
+    @Test func anAddedTransitionIsPlayed() async throws {
+        let editor = TestEditor.withNewShort()
+        await editor.importToTimeline([try await TestMedia.video(seconds: 3), try await TestMedia.video(seconds: 3)])
+        let model = editor.model
+        editor.step { model.addTransition(.wipe) }
+        #expect(model.playback.playRange == CMTimeRange(start: CMTime(value: 2, timescale: 1), end: CMTime(value: 4, timescale: 1)))
+        model.playback.pause()
+    }
+
+    /// Opened from Finder: the first files start the Short, later ones only go into Media.
+    @Test func openedFilesJoinMediaOnceTheShortHasClips() async throws {
+        let editor = TestEditor.withNewShort()
+        await editor.importToTimeline([try await TestMedia.video(seconds: 2)])
+        let model = editor.model
+        model.sidebar = .text
+        let video = try await TestMedia.video(seconds: 1)
+        editor.undo.beginUndoGrouping()
+        model.openFiles([video])
+        await waitUntil("the file is in Media") { model.project.assets.count == 2 }
+        editor.undo.endUndoGrouping()
+        #expect(model.project.assets.count == 2)
+        #expect(model.project.timeline.clips.count == 1)
+        #expect(model.sidebar == .media)
     }
 }

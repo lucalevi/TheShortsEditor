@@ -55,11 +55,11 @@ enum BrowserTab: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The tab a panel belongs to (Photos is in Media, Script in Captions).
+    /// The tab a panel belongs to (Photos is in Media, sound effects in Audio, Script in Captions).
     init?(_ sidebar: EditorModel.Sidebar) {
         switch sidebar {
         case .media, .photos: self = .media
-        case .audio: self = .audio
+        case .audio, .soundEffects, .voiceOver: self = .audio
         case .text: self = .text
         case .transitions: self = .transitions
         case .effects: self = .effects
@@ -97,6 +97,7 @@ private func targetClips(_ model: EditorModel) -> [Clip.ID] {
 
 /// A square tile with a picture and a name, added with a click or dragged onto the timeline.
 private struct BrowserTile<Picture: View>: View {
+    let model: EditorModel
     let name: String
     let help: String
     let payload: BrowserDrop
@@ -116,7 +117,7 @@ private struct BrowserTile<Picture: View>: View {
         }
         .buttonStyle(.plain)
         .help(help)
-        .draggable(payload.text)
+        .onDrag { model.startDragging(payload) }
         .accessibilityLabel(name)
     }
 }
@@ -148,7 +149,7 @@ struct TextBrowser: View {
                 LazyVGrid(columns: tileColumns, spacing: 6) {
                     ForEach(TitleStyle.allCases) { style in
                         BrowserTile(
-                            name: style.displayName, help: "Add a \(style.displayName) title at the playhead, or drag it onto the timeline",
+                            model: model, name: style.displayName, help: "Add a \(style.displayName) title at the playhead, or drag it onto the timeline",
                             payload: .title(style), picture: TitleStyleImage(style: style),
                             action: { model.addTitle(style: style) }
                         )
@@ -187,7 +188,7 @@ struct TransitionsBrowser: View {
                 LazyVGrid(columns: tileColumns, spacing: 6) {
                     ForEach(TransitionKind.allCases) { kind in
                         BrowserTile(
-                            name: kind.displayName, help: "\(kind.hint) Click to put it on the cut nearest the playhead, or drag it onto a cut.",
+                            model: model, name: kind.displayName, help: "\(kind.hint) Click to put it on the cut nearest the playhead, or drag it onto a cut.",
                             payload: .transition(kind), picture: Image(systemName: kind.systemImage).font(.system(size: 20)),
                             action: { model.addTransition(kind) }
                         )
@@ -218,7 +219,7 @@ struct EffectsBrowser: View {
                 LazyVGrid(columns: tileColumns, spacing: 6) {
                     ForEach(EffectKind.allCases) { kind in
                         BrowserTile(
-                            name: kind.displayName,
+                            model: model, name: kind.displayName,
                             help: "\(kind.hint) Click to add it to the selected clip (or the one at the playhead), or drag it onto a clip.",
                             payload: .effect(kind), picture: Image(systemName: kind.systemImage).font(.system(size: 20)),
                             action: { model.addEffect(kind, to: targetClips(model)) }
@@ -228,13 +229,14 @@ struct EffectsBrowser: View {
                 Text("Filters").font(.subheadline.weight(.semibold))
                 LazyVGrid(columns: tileColumns, spacing: 6) {
                     BrowserTile(
-                        name: "None", help: "Take the filter off the selected clip (or the one at the playhead)", payload: .filter(nil),
+                        model: model, name: "None", help: "Take the filter off the selected clip (or the one at the playhead)", payload: .filter(nil),
                         picture: Image(systemName: "circle.slash").font(.system(size: 20)),
                         action: { model.setFilter(nil, for: targetClips(model)) }
                     )
                     ForEach(LookFilter.allCases) { filter in
                         BrowserTile(
-                            name: filter.displayName, help: "Click to put it on the selected clip (or the one at the playhead), or drag it onto a clip.",
+                            model: model, name: filter.displayName,
+                            help: "Click to put it on the selected clip (or the one at the playhead), or drag it onto a clip.",
                             payload: .filter(filter), picture: FilterSwatch(filter: filter),
                             action: { model.setFilter(filter, for: targetClips(model)) }
                         )
@@ -272,27 +274,23 @@ private struct FilterSwatch: View {
 
 // MARK: - Audio
 
-/// Music for under the Short, then voice-overs and sound effects (`SoundsView`).
-struct AudioBrowser: View {
+/// Music for under the Short.
+struct MusicBrowser: View {
     let model: EditorModel
 
     var body: some View {
-        VStack(spacing: 0) {
+        ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Text("Music").font(.subheadline.weight(.semibold))
-                    Spacer()
-                    if let song = model.musicAsset {
-                        Button("Edit \(song.name)") { model.selection = .music }
-                            .controlSize(.small)
-                            .lineLimit(1)
-                            .help("The music's volume and settings")
-                    }
+                if let song = model.musicAsset {
+                    Button("Edit \(song.name)") { model.selection = .music }
+                        .controlSize(.small)
+                        .lineLimit(1)
+                        .help("The music's volume and settings")
                 }
                 LazyVGrid(columns: tileColumns, spacing: 6) {
                     ForEach(MusicMood.allCases) { mood in
                         BrowserTile(
-                            name: mood.displayName, help: "\(mood.hint). Click to play it under your whole Short.", payload: .music(mood),
+                            model: model, name: mood.displayName, help: "\(mood.hint). Click to play it under your whole Short.", payload: .music(mood),
                             picture: Image(systemName: "music.note").font(.system(size: 18)),
                             action: { model.addMoodMusic(mood) }
                         )
@@ -304,8 +302,33 @@ struct AudioBrowser: View {
             }
             .padding(12)
             .disabled(model.project.timeline.clips.isEmpty)
-            Divider()
-            SoundsView(model: model)
+        }
+    }
+}
+
+/// Recording a voice-over (also the microphone under the viewer).
+struct VoiceOverBrowser: View {
+    let model: EditorModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                if model.isRecordingVoiceOver {
+                    Button("Stop Recording", systemImage: "stop.circle.fill") { model.stopVoiceOver() }
+                        .controlSize(.large)
+                } else {
+                    Button("Record Voice-Over", systemImage: "mic.circle.fill") { model.startVoiceOver() }
+                        .controlSize(.large)
+                        .disabled(model.project.timeline.clips.isEmpty)
+                }
+                BrowserHint(
+                    text:
+                        "Starts at the playhead after 3-2-1. Your Short plays silently while you talk. "
+                        + "Stop with the button or Space. The music is lowered under your voice."
+                )
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -320,6 +343,7 @@ enum BrowserDrop: Equatable {
     case effect(EffectKind)
     case filter(LookFilter?)
     case music(MusicMood)
+    case sound(SoundEffect)
 
     private static let prefix = "shorts-editor:"
 
@@ -330,6 +354,7 @@ enum BrowserDrop: Equatable {
         case .effect(let kind): Self.prefix + "effect:" + kind.rawValue
         case .filter(let filter): Self.prefix + "filter:" + (filter?.rawValue ?? "none")
         case .music(let mood): Self.prefix + "music:" + mood.rawValue
+        case .sound(let effect): Self.prefix + "sound:" + effect.rawValue
         }
     }
 
@@ -343,14 +368,21 @@ enum BrowserDrop: Equatable {
         case "effect": guard let kind = EffectKind(rawValue: parts[1]) else { return nil }; self = .effect(kind)
         case "filter": self = .filter(LookFilter(rawValue: parts[1]))
         case "music": guard let mood = MusicMood(rawValue: parts[1]) else { return nil }; self = .music(mood)
+        case "sound": guard let effect = SoundEffect(rawValue: parts[1]) else { return nil }; self = .sound(effect)
         default: return nil
         }
     }
 }
 
 extension EditorModel {
+    /// A browser tile starts being dragged: what the drag carries.
+    func startDragging(_ tile: BrowserDrop) -> NSItemProvider {
+        draggedTile = tile
+        return NSItemProvider(object: tile.text as NSString)
+    }
+
     /// A browser tile dropped on the timeline at `time`: a title starts there, a transition goes
-    /// on the nearest cut, an effect or filter on the clip there, music under the whole Short.
+    /// on the nearest cut, an effect or filter on the clip there, a sound effect starts there, music goes under the whole Short.
     func dropBrowserItem(_ drop: BrowserDrop, at time: CMTime) {
         let time = time.snappedToFrame().clamped(.zero, max(.zero, duration - .oneFrame))
         let clipThere = project.timeline.locate(time).map { [project.timeline.clips[$0.index].id] } ?? []
@@ -360,13 +392,15 @@ extension EditorModel {
             addTitle(style: style)
         case .transition(let kind):
             guard let cut = project.timeline.clipBeforeCut(nearest: time) else { return NSSound.beep() }
-            setTransition(kind, after: cut)
+            showTransition(kind, after: cut)
         case .effect(let kind):
             addEffect(kind, to: clipThere)
         case .filter(let filter):
             setFilter(filter, for: clipThere)
         case .music(let mood):
             addMoodMusic(mood)
+        case .sound(let effect):
+            addSoundEffect(effect, at: time)
         }
     }
 }

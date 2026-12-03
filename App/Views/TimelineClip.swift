@@ -201,22 +201,6 @@ extension TimelineView {
     }
 }
 
-// Tiles dragged from the browser (titles, transitions, effects, filters, music).
-extension TimelineView {
-    /// Files and browser tiles dropped on the main clips.
-    var clipRowDrop: ClipRowDrop {
-        ClipRowDrop(onUpdate: dropHover, onDrop: drop) { texts, x in dropBrowserTiles(texts, at: x) }
-    }
-
-    @discardableResult
-    func dropBrowserTiles(_ texts: [String], at x: CGFloat) -> Bool {
-        let drops = texts.compactMap(BrowserDrop.init(text:))
-        guard !drops.isEmpty else { return false }
-        for drop in drops { model.dropBrowserItem(drop, at: time(at: x)) }
-        return true
-    }
-}
-
 // The ruler across the top: click or drag it to move the playhead.
 extension TimelineView {
     var ruler: some View {

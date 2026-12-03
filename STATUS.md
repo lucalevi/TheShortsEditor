@@ -1,6 +1,6 @@
 # Project status
 
-_Last updated: 2026-11-30. The current state only: read it first when picking the project back up, and update it at the end of each session. What was done and found, session by session, is in `CHANGELOG.md`; why the code is the way it is, in `docs/adr/`._
+_Last updated: 2026-12-03. The current state only: read it first when picking the project back up, and update it at the end of each session. What was done and found, session by session, is in `CHANGELOG.md`; why the code is the way it is, in `docs/adr/`._
 
 ## Where we are
 
@@ -29,13 +29,15 @@ Pinch to zoom still needs a real trackpad to try.
 
 **Captions, first part, done 2026-11-30:** the user's own recordings are in `videos/` (3 iPhone clips, Italian, HDR; gitignored). Double-click a caption on the picture to fix its words there; the list keeps the current caption in sight; "po''" (apostrophe twice) and ↩ at a caption's end saved as "Split Caption" fixed. `make check` green; `CaptionEditingTests`, UI test `testFixACaptionWordOnThePicture`. Details in `CHANGELOG.md`.
 
-Committed and pushed (7f8086d). **Then a limiter (2026-11-30, not yet committed):** real phone speech exported at −18.7 LUFS (quiet, short peaks); `PeakLimiter` in the export now takes up to 6 dB off peaks, and the user's Short exports at −14.5 LUFS, −1.1 dBTP. `make check` green. Not judged by ear.
+Committed and pushed (7f8086d). **Then a limiter (2026-11-30):** real phone speech exported at −18.7 LUFS (quiet, short peaks); `PeakLimiter` in the export now takes up to 6 dB off peaks, and the user's Short exports at −14.5 LUFS, −1.1 dBTP. `make check` green. Not judged by ear.
 
-Limiter committed and pushed (ed6b4cb). **Captions, second part, done 2026-11-30 (not yet committed):** English picked by hand for Italian speech now says "This sounds like Italian, not English" with Make Them in Italian; the captions panel is Words · Look · Script (the words list went from ~4 to 8 rows on 13"), the language is at the top of Words. `make check` green; details in `CHANGELOG.md`.
+Limiter committed and pushed (ed6b4cb). **Captions, second part, done 2026-11-30:** English picked by hand for Italian speech now says "This sounds like Italian, not English" with Make Them in Italian; the captions panel is Words · Look · Script (the words list went from ~4 to 8 rows on 13"), the language is at the top of Words. `make check` green; details in `CHANGELOG.md`.
 
 Captions part 2 committed and pushed (9f510df). **Magic Short, done 2026-11-30 (committed and pushed, 5554ed6):** found the language preset to English, a quiet word cut by pause removal, "là la" cut as a repeat, "About 30 seconds" giving 10 s with a fragment as the opening, and a misleading report; all fixed (details in `CHANGELOG.md`). Clip ▸ Remove Pauses also no longer cuts words the captions heard. `make check` green.
 
-**The second usability pass is done** for every area in the table. Suggested next: a 20-minute session with someone who has never seen the app (five tasks, no help), the not-yet-verified-on-screen items under Loose ends, or the first release (0.1.0) when the user says.
+**The second usability pass is done** for every area in the table.
+
+**Third pass, B-roll, transitions and sounds, done 2026-12-03 (committed and pushed):** Audio is Music · Sound Effects · Voice-Over; sounds can be dragged; every drag shows where it lands; an added transition plays; ⌫ removes one from its pop-up; files opened from Finder into a Short with clips wait in Media. Details and what was left out in `CHANGELOG.md`. The user takes care of the rest (2026-12-03): the remaining areas of `research/usability-audit.md` §4, the not-yet-verified-on-screen items, the YouTube upload, listening, the newcomer session and the release.
 
 **Waiting on the user for this pass:** two or three real phone recordings of the user talking (the only footage I can't make), and ideally one 20-minute session with someone who has never seen the app (five tasks, no help).
 

@@ -6,15 +6,44 @@ import Testing
 
 @testable import Transcription
 
-/// Speech for the tests, spoken by macOS's own `say` into a file.
+/// A command-line tool didn't finish in time.
+private struct ToolTimeout: Error, CustomStringConvertible {
+    let tool: String
+    let seconds: Double
+    var description: String { "\(tool) didn't finish within \(seconds) s and was stopped" }
+}
+
+/// Runs a command-line tool, stopping it (and throwing) if it takes longer than `seconds`.
+private func run(_ tool: String, _ arguments: [String], seconds: Double) throws {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: tool)
+    process.arguments = arguments
+    let finished = DispatchSemaphore(value: 0)
+    process.terminationHandler = { _ in finished.signal() }
+    try process.run()
+    guard finished.wait(timeout: .now() + seconds) == .timedOut else { return }
+    // Not `terminate()`: a stuck tool may ignore it.
+    kill(process.processIdentifier, SIGKILL)
+    throw ToolTimeout(tool: tool, seconds: seconds)
+}
+
+/// Speech for the tests, spoken by macOS's own `say` into a file. `say` once got stuck and held up
+/// `make check` for 24 minutes (2026-12-03), so it has a time limit and a second try.
 private func spoken(_ text: String, voice: String? = nil) throws -> URL {
     let url = FileManager.default.temporaryDirectory.appending(path: "speech-\(UUID().uuidString).aiff")
-    let process = Process()
-    process.executableURL = URL(fileURLWithPath: "/usr/bin/say")
-    process.arguments = (voice.map { ["-v", $0] } ?? []) + ["-o", url.path, text]
-    try process.run()
-    process.waitUntilExit()
+    let arguments = (voice.map { ["-v", $0] } ?? []) + ["-o", url.path, text]
+    do {
+        try run("/usr/bin/say", arguments, seconds: 30)
+    } catch is ToolTimeout {
+        try run("/usr/bin/say", arguments, seconds: 30)
+    }
     return url
+}
+
+@Test func aStuckToolIsStopped() {
+    let start = ContinuousClock.now
+    #expect(throws: ToolTimeout.self) { try run("/bin/sleep", ["60"], seconds: 0.5) }
+    #expect(start.duration(to: .now) < .seconds(20))
 }
 
 private var englishInstalled: Bool {

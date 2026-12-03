@@ -115,7 +115,13 @@ struct SidebarView: View {
                 case .media, .photos:
                     BrowserSubPicker(model: model, choices: [(.media, "Your Media"), (.photos, "Photos Library")])
                     if model.sidebar == .media { MediaBrowserView(model: model) } else { PhotosView(model: model) }
-                case .audio: AudioBrowser(model: model)
+                case .audio, .soundEffects, .voiceOver:
+                    BrowserSubPicker(model: model, choices: [(.audio, "Music"), (.soundEffects, "Sound Effects"), (.voiceOver, "Voice-Over")])
+                    switch model.sidebar {
+                    case .audio: MusicBrowser(model: model)
+                    case .soundEffects: SoundsView(model: model)
+                    default: VoiceOverBrowser(model: model)
+                    }
                 case .text: TextBrowser(model: model)
                 case .transitions: TransitionsBrowser(model: model)
                 case .effects: EffectsBrowser(model: model)

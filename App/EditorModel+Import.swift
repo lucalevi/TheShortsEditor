@@ -22,6 +22,14 @@ extension EditorModel {
         importFiles(urls, to: addToTimeline ? .timelineEnd : .media)
     }
 
+    /// Files opened from Finder or the Dock: onto the timeline while the Short has no clips (or a
+    /// new one starts), otherwise into Media, shown there, like Import…
+    func openFiles(_ urls: [URL]) {
+        let startsShort = screen == .home || project.timeline.clips.isEmpty
+        if !startsShort { sidebar = .media }
+        importFiles(urls, addToTimeline: startsShort)
+    }
+
     /// Reads the files, adds the usable ones to Media, and puts them where `destination` says.
     func importFiles(
         _ urls: [URL], to destination: ImportDestination, actionName customName: String? = nil,

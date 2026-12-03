@@ -192,8 +192,10 @@ extension EditorModel {
     // MARK: Sounds
 
     /// Puts a built-in sound effect at the playhead.
-    func addSoundEffect(_ effect: SoundEffect) {
+    /// Puts one of the app's sound effects on the timeline at `time` (nil: at the playhead).
+    func addSoundEffect(_ effect: SoundEffect, at time: CMTime? = nil) {
         guard !project.timeline.clips.isEmpty else { return }
+        let start = time ?? currentTime
         Task {
             do {
                 let url = try effect.fileURL()
@@ -203,13 +205,13 @@ extension EditorModel {
                 var id: Clip.ID?
                 apply("Add \(effect.displayName)") { project in
                     let assetID = project.addAsset(media)
-                    id = project.addSound(of: assetID, at: currentTime)
+                    id = project.addSound(of: assetID, at: start)
                 }
                 if let id { selection = .sound(id) }
                 loadPreviewsIfNeeded(media)
             } catch {
                 Log.audio.failure("addSoundEffect", error)
-                alert = AlertMessage("The sound couldn't be made", error: error, retry: { self.addSoundEffect(effect) })
+                alert = AlertMessage("The sound couldn't be made", error: error, retry: { self.addSoundEffect(effect, at: start) })
             }
         }
     }

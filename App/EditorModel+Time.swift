@@ -56,6 +56,12 @@ extension EditorModel {
         apply("Transition Length") { $0.setTransition(transition, after: clipID) }
     }
 
+    /// The same, then plays it, so what was added is seen at once.
+    func showTransition(_ kind: TransitionKind, after clipID: Clip.ID) {
+        setTransition(kind, after: clipID)
+        playTransition(after: clipID)
+    }
+
     /// ⌥T: the last transition used (a dissolve to begin with) on the cut nearest the playhead.
     func addTransition(_ kind: TransitionKind? = nil) {
         guard let cut = transitionCut else {
@@ -63,7 +69,7 @@ extension EditorModel {
                 title: "A transition needs two clips", message: "Transitions go between two clips. Add another clip, or split this one (B), then try again.")
             return
         }
-        setTransition(kind ?? project.style?.transition?.kind ?? preferredTransition.kind, after: cut)
+        showTransition(kind ?? project.style?.transition?.kind ?? preferredTransition.kind, after: cut)
         showTip(.transitions)
     }
 

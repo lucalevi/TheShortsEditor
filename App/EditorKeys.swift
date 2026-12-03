@@ -82,9 +82,9 @@ final class EditorKeys {
     private static func handle(_ event: NSEvent, _ model: EditorModel) -> Bool {
         // The home window has no timeline: its keys go to its own views.
         guard model.screen == .editor else { return false }
-        // Other windows (Background Tasks, Settings) keep their keys.
-        if let window = event.window, let editor = model.window, window !== editor { return false }
-        if CaptionTextField.handleCommandReturn(event) { return true }
+        // Other windows (Background Tasks, Settings) keep their keys; a transition's pop-up has ⌫.
+        if let window = event.window, let editor = model.window, window !== editor { return removesTransition(event, model) }
+        if CaptionTextField.handleCommandReturn(event) || removesTransition(event, model) { return true }
         // ⌘A outside a text field selects everything on the timeline (Edit ▸ Select All).
         if event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
             event.charactersIgnoringModifiers == "a",
@@ -176,6 +176,16 @@ final class EditorKeys {
         case 119: model.playback.seek(to: model.duration) // End
         default: return false
         }
+        return true
+    }
+
+    /// With a transition's pop-up open, ⌫ removes the transition, as in iMovie.
+    private static func removesTransition(_ event: NSEvent, _ model: EditorModel) -> Bool {
+        guard let cut = model.transitionPickerCut, event.keyCode == 51 || event.keyCode == 117,
+            let window = event.window, window === model.window || window.parent === model.window
+        else { return false }
+        model.transitionPickerCut = nil
+        model.setTransition(nil, after: cut)
         return true
     }
 }

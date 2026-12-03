@@ -381,6 +381,8 @@ struct ClipBlock: View, Equatable {
 struct ClipRowDrop: DropDelegate {
     let onUpdate: (CGFloat?) -> Void
     let onDrop: ([URL], CGFloat) -> Void
+    /// Where a browser tile is while it is dragged (nil: it left).
+    var onTextUpdate: (CGFloat?) -> Void = { _ in }
     var onText: (([String], CGFloat) -> Void)?
 
     func validateDrop(info: DropInfo) -> Bool {
@@ -388,15 +390,19 @@ struct ClipRowDrop: DropDelegate {
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {
-        if info.hasItemsConforming(to: [.fileURL]) { onUpdate(info.location.x) }
+        if info.hasItemsConforming(to: [.fileURL]) { onUpdate(info.location.x) } else { onTextUpdate(info.location.x) }
         return DropProposal(operation: .copy)
     }
 
-    func dropExited(info: DropInfo) { onUpdate(nil) }
+    func dropExited(info: DropInfo) {
+        onUpdate(nil)
+        onTextUpdate(nil)
+    }
 
     func performDrop(info: DropInfo) -> Bool {
         let x = info.location.x
         onUpdate(nil)
+        onTextUpdate(nil)
         if !info.hasItemsConforming(to: [.fileURL]), let onText {
             let providers = info.itemProviders(for: [.plainText])
             Task { @MainActor in

@@ -124,6 +124,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
                         + "or pick from your Photos library in Media ▸ Photos Library.",
                     "Videos, pictures and sound files all work. Wide videos are shown whole over a blurred copy of themselves; "
                         + "choose Fill Screen in the clip's details to fill the screen instead.",
+                    "Once your Short has clips, files opened from Finder or added with Import wait in Media until you use them.",
                     "Double-click something in Media to add it to the end, or drag it onto a clip to put it in "
                         + "between, replace it, or lay it over the clips as B-roll.",
                 ]),
@@ -187,6 +188,7 @@ enum HelpTopic: String, CaseIterable, Identifiable {
                     "Sound ▸ Add Music adds a song under the whole Short. It is lowered by itself while people talk.",
                     "Record a voice-over with Sound ▸ Record Voice-Over (or in the Audio tab on the left): a "
                         + "countdown starts, then speak while the Short plays.",
+                    "Whooshes, hits and other sounds are in Audio ▸ Sound Effects: click Add to put one at the playhead, or drag it onto the timeline.",
                     "Voice clean-up takes away background noise and music from what people say.",
                     "When you export, the sound is brought to the loudness YouTube plays Shorts at, so yours is neither too quiet nor turned down.",
                 ])
@@ -197,7 +199,8 @@ enum HelpTopic: String, CaseIterable, Identifiable {
                     "Select a clip to see its details on the right, in tabs: Picture (placing, steadying, removing the background), "
                         + "Colour (filters and sliders), Speed, Sound and Effects (how it comes in and goes out, effects, the transition after it).",
                     "Drag the picture in the viewer to move it, drag a corner to resize it, and drag the round knob to turn it.",
-                    "Transitions go on the cuts between clips (⌥T adds one at the nearest cut). They never change how long your Short is.",
+                    "Transitions go on the cuts between clips (⌥T adds one at the nearest cut) and play as soon as you add them. "
+                        + "Click a transition's badge to change it, or press Delete there to remove it. They never change how long your Short is.",
                 ])
             ]
         case .oneClick:

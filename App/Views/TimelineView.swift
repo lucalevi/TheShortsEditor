@@ -31,8 +31,6 @@ struct TimelineView: View {
     @State var marqueeBase: TimelineSelection?
     /// Where a range being dragged with R started.
     @State var rangeAnchor: CMTime?
-    /// Where files are being dragged over the clips, for the landing marker.
-    @State var dropX: CGFloat?
     /// A caption edge being dragged in the captions lane, and where it is now.
     @State var captionEdgeDrag: (pageID: CaptionPage.ID, edge: CaptionEdge, time: CMTime)?
     /// While the music is dragged along the timeline: how far it has moved.
@@ -95,7 +93,7 @@ struct TimelineView: View {
                     }
                     .coordinateSpace(.named(Self.contentSpace))
                     .simultaneousGesture(pinchToZoom)
-                    .dropDestination(for: String.self) { dropBrowserTiles($0, at: $1.x) }
+                    .onDrop(of: [.plainText], delegate: tileDrop)
                     .onContinuousHover { phase in
                         switch phase {
                         case .active(let point):
@@ -362,82 +360,6 @@ struct TimelineView: View {
     /// "+0:00.5" or "−0:00.5".
     func signed(_ delta: CMTime) -> String {
         delta < .zero ? "−\(TimeFormat.string(-delta))" : "+\(TimeFormat.string(delta))"
-    }
-
-    // MARK: Dropping on the clips
-
-    enum DropTarget: Equatable {
-        /// Between clips (or at the end): put in there.
-        case cut(CMTime)
-        /// On a clip: ask what to do.
-        case clip(Clip.ID, CMTime)
-    }
-
-    /// A drop near a cut goes in there; on a clip, it asks.
-    func dropTarget(at x: CGFloat) -> DropTarget {
-        var cuts: [CMTime] = [.zero]
-        for clip in model.project.timeline.clips { cuts.append(cuts.last! + clip.duration) }
-        if let near = cuts.min(by: { abs(self.x(for: $0) - x) < abs(self.x(for: $1) - x) }), abs(self.x(for: near) - x) <= 12 {
-            return .cut(near)
-        }
-        let time = time(at: x)
-        guard let (index, _) = model.project.timeline.locate(time) else { return .cut(model.duration) }
-        return .clip(model.project.timeline.clips[index].id, time.snappedToFrame())
-    }
-
-    func dropHover(_ x: CGFloat?) {
-        dropX = x
-        if x != nil { model.showTip(.dropOnClip) }
-    }
-
-    func drop(_ urls: [URL], at x: CGFloat) {
-        dropX = nil
-        guard !urls.isEmpty else { return }
-        // Songs and Short files do what they always did (become the music, open the Short).
-        let isPicture = { (url: URL) in
-            let type = UTType(filenameExtension: url.pathExtension.lowercased())
-            return type?.conforms(to: .movie) == true || type?.conforms(to: .image) == true
-        }
-        guard urls.contains(where: isPicture), !model.project.timeline.clips.isEmpty else {
-            model.importFiles(urls, addToTimeline: true)
-            return
-        }
-        switch dropTarget(at: x) {
-        case .cut(let time): model.dropFiles(urls, insertingAt: time)
-        case .clip(let id, let time): model.showDropMenu(for: urls, on: id, at: time)
-        }
-    }
-
-    /// Where dragged files would land: a bar on a cut ("put in here"), or a frame around a clip.
-    @ViewBuilder
-    var dropMarker: some View {
-        if let dropX, !model.project.timeline.clips.isEmpty {
-            switch dropTarget(at: dropX) {
-            case .cut(let time):
-                Capsule()
-                    .fill(Color.blue)
-                    .overlay(Capsule().strokeBorder(Color.white, lineWidth: 1))
-                    .frame(width: 6, height: trackHeight + 12)
-                    .overlay(alignment: .top) {
-                        Text("Put in here").font(.caption2.weight(.bold)).padding(.horizontal, 4)
-                            .background(Color.blue, in: Capsule()).foregroundStyle(.white).fixedSize().offset(y: -16)
-                    }
-                    .offset(x: x(for: time) - 3, y: clipsY - 6)
-                    .allowsHitTesting(false)
-            case .clip(let id, _):
-                if let range = model.project.timeline.range(of: id) {
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(Color.blue, style: StrokeStyle(lineWidth: 3, dash: [6, 3]))
-                        .overlay(alignment: .top) {
-                            Text("Drop for options: replace, insert, over it").font(.caption2.weight(.bold)).padding(.horizontal, 4)
-                                .background(Color.blue, in: Capsule()).foregroundStyle(.white).fixedSize().offset(y: -16)
-                        }
-                        .frame(width: width(of: range.duration), height: trackHeight)
-                        .offset(x: x(for: range.start), y: clipsY)
-                        .allowsHitTesting(false)
-                }
-            }
-        }
     }
 
     // MARK: Main clips
